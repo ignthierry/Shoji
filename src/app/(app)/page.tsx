@@ -24,7 +24,7 @@ import {
   getNamaBulanID,
 } from "@/lib/format";
 import { ShojiCard } from "@/components/ui/ShojiCard";
-import { ShojiMascot } from "@/components/mascot/ShojiMascot";
+import { InteractiveMascotHero } from "@/components/mascot/InteractiveMascotHero";
 
 export default async function DashboardPage() {
   const user = await getSessionUser();
@@ -165,24 +165,14 @@ export default async function DashboardPage() {
 
   return (
     <div className="space-y-5">
-      {/* Kartu Sapaan & Maskot Si Shoji */}
-      <ShojiCard watermark watermarkSize="lg" className="p-5">
-        <div className="flex items-center justify-between gap-2 mb-3">
-          <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#CE1F26] bg-[#FDECEC] px-3 py-1 rounded-full">
-            {ROLE_LABELS[user.role]}
-          </span>
-          <span className="text-xs font-bold text-[#5C534B]">
-            {formatTanggalID(now)}
-          </span>
-        </div>
-
-        <ShojiMascot
-          pose="welcome"
-          size={92}
-          mood={mascotMood}
-          message={mascotMessage}
-        />
-      </ShojiCard>
+      {/* Kartu Hero Maskot Si Shoji Interaktif */}
+      <InteractiveMascotHero
+        roleLabel={ROLE_LABELS[user.role]}
+        dateLabel={formatTanggalID(now)}
+        initialMessage={mascotMessage}
+        initialMood={mascotMood}
+        userName={user.fullName}
+      />
 
       {/* Kartu Status Utama (Saldo Kas Transparan & Tagihan Saya / Rekap) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
