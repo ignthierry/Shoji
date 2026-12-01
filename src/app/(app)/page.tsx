@@ -111,15 +111,15 @@ export default async function DashboardPage() {
       desc: "Tagihan & bukti bayar",
       icon: Wallet,
       accent: "bg-[#FFF6E5] text-[#B45309]",
-      stage: "Tahap 4.3",
+      stage: "Aktif",
     },
     {
       href: "/kas",
       title: "Kas Transparan",
-      desc: "Laporan kas RT 27",
+      desc: "Laporan kas & PDF/Excel",
       icon: PiggyBank,
       accent: "bg-[#ECFDF3] text-[#15803D]",
-      stage: "Tahap 4.3",
+      stage: "Aktif",
     },
     {
       href: "/surat",
