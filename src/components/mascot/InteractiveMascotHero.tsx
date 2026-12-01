@@ -142,7 +142,7 @@ export function InteractiveMascotHero({
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
       whileTap={elderlyMode ? undefined : { scale: 0.985 }}
-      className="relative overflow-hidden rounded-[2rem] min-h-[265px] sm:min-h-[290px] border-2 border-[#F0D5CE] shadow-[0_14px_32px_-12px_rgba(166,20,27,0.3)] cursor-pointer select-none flex flex-col justify-between bg-[#FFF4F2]"
+      className="relative overflow-hidden rounded-[2rem] min-h-[350px] sm:min-h-[380px] border-2 border-[#F0D5CE] shadow-[0_14px_32px_-12px_rgba(166,20,27,0.3)] cursor-pointer select-none flex flex-col justify-between bg-[#FFF4F2]"
     >
       {/* ======================================================
           BACKGROUND MASKOT FULL-BLEED BERGERAK & INTERAKTIF
@@ -150,12 +150,12 @@ export function InteractiveMascotHero({
       <AnimatePresence mode="wait">
         <motion.div
           key={activePose.id}
-          initial={elderlyMode ? false : { opacity: 0, scale: 1.14 }}
+          initial={elderlyMode ? false : { opacity: 0, scale: 1.1 }}
           animate={{ opacity: 1, scale: 1 }}
-          exit={elderlyMode ? undefined : { opacity: 0, scale: 1.06 }}
+          exit={elderlyMode ? undefined : { opacity: 0, scale: 1.04 }}
           transition={{ duration: 0.38, ease: "easeOut" }}
           style={elderlyMode ? undefined : { x: parallaxX, y: parallaxY }}
-          className="absolute -inset-4 z-0"
+          className="absolute -inset-3 z-0"
         >
           <motion.img
             src={activePose.src}
@@ -164,9 +164,9 @@ export function InteractiveMascotHero({
               elderlyMode
                 ? undefined
                 : {
-                    scale: [1.04, 1.1, 1.04],
-                    y: [0, -8, 0],
-                    rotate: [-1.2, 1.2, -1.2],
+                    scale: [1.02, 1.07, 1.02],
+                    y: [0, -6, 0],
+                    rotate: [-1, 1, -1],
                   }
             }
             transition={{
@@ -174,7 +174,7 @@ export function InteractiveMascotHero({
               repeat: Infinity,
               ease: "easeInOut",
             }}
-            className="w-full h-full object-cover object-center"
+            className="w-full h-full object-cover object-[50%_20%]"
           />
         </motion.div>
       </AnimatePresence>
@@ -184,13 +184,13 @@ export function InteractiveMascotHero({
         src="/images/brand/shojiland-crest.png"
         alt=""
         aria-hidden="true"
-        className="pointer-events-none select-none absolute -right-6 top-8 w-36 h-36 opacity-[0.12] z-[1]"
+        className="pointer-events-none select-none absolute -right-6 top-8 w-36 h-36 opacity-[0.1] z-[1]"
       />
 
-      {/* Lapisan gradasi agar teks tetap super kontras & ramah lansia */}
+      {/* Gradasi transparan halus hanya di bagian bawah agar wajah maskot 100% terlihat */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-[2] bg-gradient-to-b from-black/35 via-black/10 to-[#1E1B18]/88"
+        className="pointer-events-none absolute inset-0 z-[2] bg-gradient-to-b from-black/20 via-transparent via-45% to-[#1A1210]/90"
       />
 
       {/* Partikel letupan interaktif saat kartu diketuk */}
@@ -233,28 +233,26 @@ export function InteractiveMascotHero({
         </div>
       </div>
 
-      {/* Baris Bawah: Balon Pesan Kontras Tinggi + 5 Tombol Pilih Pose */}
-      <div className="relative z-10 p-4 pt-12 space-y-3">
+      {/* Baris Bawah: Teks Menyatu Transparan + 5 Tombol Pilih Pose Rapi */}
+      <div className="relative z-10 px-4 pb-4 pt-24 space-y-2.5">
         <AnimatePresence mode="wait">
-          <motion.div
+          <motion.p
             key={`${poseIndex}-${hasInteracted}`}
             initial={elderlyMode ? false : { opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={elderlyMode ? undefined : { opacity: 0, y: -4 }}
             transition={{ duration: 0.22 }}
-            className={`rounded-2xl border-2 px-4 py-3 text-sm font-bold leading-snug backdrop-blur-md shadow-lg ${
-              isAlert
-                ? "bg-[#991B1B]/90 border-[#FCA5A5] text-white"
-                : "bg-white/92 border-white/80 text-[#1E1B18]"
+            className={`text-sm sm:text-base font-extrabold leading-snug drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)] ${
+              isAlert ? "text-[#FECACA]" : "text-white"
             }`}
           >
             {displayMessage}
-          </motion.div>
+          </motion.p>
         </AnimatePresence>
 
-        {/* Pemilih 5 Gaya Maskot */}
+        {/* Pemilih 5 Gaya Maskot (1 baris rapi transparan kaca) */}
         <div
-          className="flex flex-wrap items-center gap-1.5"
+          className="grid grid-cols-5 gap-1.5"
           onClick={(e) => e.stopPropagation()}
         >
           {POSES.map((p, idx) => {
@@ -264,14 +262,14 @@ export function InteractiveMascotHero({
                 key={p.id}
                 type="button"
                 onClick={() => switchToPose(idx)}
-                className={`min-h-[36px] px-3 py-1 rounded-xl text-xs font-black border transition active:scale-95 inline-flex items-center gap-1 shadow-sm ${
+                className={`min-h-[34px] px-1.5 py-1 rounded-xl text-[11px] font-black border backdrop-blur-md transition active:scale-95 flex items-center justify-center gap-1 ${
                   isCurrent
-                    ? "bg-[#CE1F26] text-white border-white/80"
-                    : "bg-white/88 backdrop-blur-sm text-[#1E1B18] border-white/60 hover:bg-white"
+                    ? "bg-[#CE1F26]/90 text-white border-white/70 shadow"
+                    : "bg-black/30 text-white/95 border-white/25 hover:bg-black/45"
                 }`}
               >
                 <span>{p.emoji}</span>
-                <span>{p.label}</span>
+                <span className="truncate">{p.label}</span>
               </button>
             );
           })}
