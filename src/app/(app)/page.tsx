@@ -124,10 +124,10 @@ export default async function DashboardPage() {
     {
       href: "/surat",
       title: "Surat Pengantar",
-      desc: "Domisili, SKTM & PDF",
+      desc: "Domisili, SKTM & PDF QR",
       icon: FileText,
       accent: "bg-[#EFF6FF] text-[#1D4ED8]",
-      stage: "Tahap 4.4",
+      stage: "Aktif",
     },
     {
       href: "/info",
