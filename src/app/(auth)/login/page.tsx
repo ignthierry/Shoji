@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import {
@@ -34,6 +34,7 @@ export default function LoginPage() {
   const [phone, setPhone] = useState("");
   const [pin, setPin] = useState("");
   const [activeField, setActiveField] = useState<"phone" | "pin">("phone");
+  const pinInputRef = useRef<HTMLInputElement | null>(null);
   const [showPin, setShowPin] = useState(false);
   const [showKeypad, setShowKeypad] = useState(true);
   const [showDemoList, setShowDemoList] = useState(false);
@@ -209,7 +210,10 @@ export default function LoginPage() {
 
               {/* Input PIN 6 Digit */}
               <div
-                onClick={() => setActiveField("pin")}
+                onClick={() => {
+                  setActiveField("pin");
+                  pinInputRef.current?.focus();
+                }}
                 className={`rounded-2xl p-3 border-2 transition cursor-pointer ${
                   activeField === "pin"
                     ? "border-[#CE1F26] bg-[#FFF6F5] ring-2 ring-[#CE1F26]/20"
@@ -251,15 +255,15 @@ export default function LoginPage() {
                   </div>
                 </div>
 
-                {/* 6 Kotak Visual PIN */}
-                <div className="grid grid-cols-6 gap-2 mb-2">
+                {/* 6 Kotak Visual PIN (tanpa kotak teks ganda di bawahnya) */}
+                <div className="grid grid-cols-6 gap-2">
                   {[0, 1, 2, 3, 4, 5].map((idx) => {
                     const char = pin[idx];
                     const isFilled = Boolean(char);
                     return (
                       <div
                         key={idx}
-                        className={`h-12 rounded-xl border-2 flex items-center justify-center text-xl font-black transition ${
+                        className={`h-13 rounded-xl border-2 flex items-center justify-center text-xl font-black transition ${
                           isFilled
                             ? "border-[#CE1F26] bg-white text-[#CE1F26]"
                             : "border-[#E6D5C8] bg-white text-[#B8A99D]"
@@ -271,20 +275,21 @@ export default function LoginPage() {
                   })}
                 </div>
 
-                {/* Input opsional untuk mengetik lewat keyboard fisik */}
+                {/* Input tersembunyi (sr-only) agar ketik lewat keyboard fisik tetap berfungsi */}
                 <input
+                  ref={pinInputRef}
                   id="pin-input"
                   type={showPin ? "text" : "password"}
                   inputMode="numeric"
                   maxLength={6}
-                  placeholder="Ketik 6 angka PIN atau tekan tombol angka di bawah"
+                  aria-label="PIN 6 Angka"
                   value={pin}
                   onFocus={() => setActiveField("pin")}
                   onChange={(e) => {
                     setError(null);
                     setPin(e.target.value.replace(/\D/g, "").slice(0, 6));
                   }}
-                  className="w-full min-h-[40px] px-3 rounded-xl border border-[#EADCD2] bg-white text-xs font-bold text-[#1E1B18] focus:outline-none focus:border-[#CE1F26]"
+                  className="sr-only"
                 />
               </div>
 
