@@ -13,9 +13,10 @@ export default async function SettingsPage() {
     "ketua_rt",
     "sekretaris",
   ]);
+  const canEditRtSettings = hasRole(user.role, ["admin_rw", "ketua_rt"]);
   const canViewAudit = user.role !== "warga";
 
-  const [rawUsers, rawLogs] = await Promise.all([
+  const [rawUsers, rawLogs, rtSettings] = await Promise.all([
     canManageAccounts
       ? prisma.user.findMany({
           orderBy: [{ role: "asc" }, { fullName: "asc" }],
@@ -43,6 +44,7 @@ export default async function SettingsPage() {
           include: { user: { select: { fullName: true } } },
         })
       : Promise.resolve([]),
+    prisma.rtSetting.findFirst(),
   ]);
 
   const initialUsers = rawUsers.map((u) => ({
@@ -67,6 +69,26 @@ export default async function SettingsPage() {
     <SettingsClient
       user={user}
       canManageAccounts={canManageAccounts}
+      canEditRtSettings={canEditRtSettings}
+      initialRtSettings={
+        rtSettings
+          ? {
+              rtNumber: rtSettings.rtNumber,
+              rwNumber: rtSettings.rwNumber,
+              housingName: rtSettings.housingName,
+              kelurahan: rtSettings.kelurahan,
+              kecamatan: rtSettings.kecamatan,
+              city: rtSettings.city,
+              bankName: rtSettings.bankName,
+              bankAccountNumber: rtSettings.bankAccountNumber,
+              bankAccountHolder: rtSettings.bankAccountHolder,
+              securityPhone: rtSettings.securityPhone,
+              rtPhone: rtSettings.rtPhone,
+              rtHeadName: rtSettings.rtHeadName,
+              rwHeadName: rtSettings.rwHeadName,
+            }
+          : null
+      }
       initialUsers={initialUsers}
       recentLogs={recentLogs}
     />

@@ -100,10 +100,10 @@ export default async function DashboardPage() {
     {
       href: "/warga",
       title: "Data Warga",
-      desc: "KK, rumah & buku saku",
+      desc: "Peta EA–EJ, KK & buku saku",
       icon: Users,
       accent: "bg-[#FFF0EC] text-[#CE1F26]",
-      stage: "Tahap 4.2",
+      stage: "Aktif",
     },
     {
       href: "/iuran",

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Home,
@@ -13,6 +13,7 @@ import {
   Eye,
   PhoneCall,
   ShieldAlert,
+  LogOut,
   X,
 } from "lucide-react";
 import { useElderlyMode } from "@/context/ElderlyModeContext";
@@ -44,10 +45,24 @@ export function CurvesShell({
   children,
 }: CurvesShellProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const { elderlyMode, toggleElderlyMode, setElderlyModeLocal } =
     useElderlyMode();
   const [showEmergencySheet, setShowEmergencySheet] = useState(false);
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
   const [cachedEmergency, setCachedEmergency] = useState(emergencyContacts);
+
+  const handleQuickLogout = async () => {
+    setLoggingOut(true);
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+      router.replace("/login");
+      router.refresh();
+    } finally {
+      setLoggingOut(false);
+    }
+  };
 
   // Sinkronkan preferensi Mode Lansia dari database saat pertama masuk
   useEffect(() => {
@@ -140,7 +155,21 @@ export function CurvesShell({
                 }`}
               >
                 <Eye className="w-4 h-4 shrink-0" />
-                <span>{elderlyMode ? "Lansia: ON" : "Teks Besar"}</span>
+                <span className="hidden xs:inline sm:inline">
+                  {elderlyMode ? "Lansia: ON" : "Teks Besar"}
+                </span>
+              </button>
+
+              {/* Tombol Keluar Cepat */}
+              <button
+                type="button"
+                onClick={() => setShowLogoutConfirm(true)}
+                aria-label="Keluar dari akun"
+                title="Keluar akun"
+                className="min-h-[44px] min-w-[44px] px-2.5 rounded-2xl bg-black/18 hover:bg-black/28 border border-white/25 flex items-center justify-center gap-1 text-xs font-extrabold transition active:scale-95"
+              >
+                <LogOut className="w-4 h-4 shrink-0" />
+                <span className="hidden md:inline">Keluar</span>
               </button>
             </div>
           </div>
@@ -290,6 +319,61 @@ export function CurvesShell({
                   </div>
                   <PhoneCall className="w-6 h-6 text-[#CE1F26] shrink-0" />
                 </a>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* ======================================================
+          BOTTOM SHEET KONFIRMASI KELUAR (RAMAH LANSIA)
+         ====================================================== */}
+      <AnimatePresence>
+        {showLogoutConfirm && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 bg-black/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-3"
+            onClick={() => setShowLogoutConfirm(false)}
+          >
+            <motion.div
+              initial={{ y: 60, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: 60, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-sm bg-white rounded-[2rem] border-2 border-[#F0E4DB] p-6 shadow-2xl"
+            >
+              <div className="flex items-center gap-3 mb-3">
+                <div className="w-12 h-12 rounded-2xl bg-[#FDECEC] text-[#CE1F26] flex items-center justify-center shrink-0">
+                  <LogOut className="w-6 h-6" />
+                </div>
+                <div>
+                  <h2 className="text-lg font-black text-[#1E1B18]">
+                    Keluar dari Akun?
+                  </h2>
+                  <p className="text-xs font-semibold text-[#5C534B]">
+                    Anda sedang masuk sebagai {user.fullName}
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 mt-5">
+                <button
+                  type="button"
+                  onClick={() => setShowLogoutConfirm(false)}
+                  className="min-h-[50px] rounded-2xl border-2 border-[#E6D5C8] bg-[#FFFBF7] text-sm font-black text-[#1E1B18]"
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  disabled={loggingOut}
+                  onClick={handleQuickLogout}
+                  className="shoji-btn-primary min-h-[50px] rounded-2xl text-sm font-black disabled:opacity-60"
+                >
+                  {loggingOut ? "Keluar..." : "Ya, Keluar"}
+                </button>
               </div>
             </motion.div>
           </motion.div>

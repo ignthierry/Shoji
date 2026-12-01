@@ -13,6 +13,8 @@ import {
   CheckCircle2,
   XCircle,
   ClipboardList,
+  Building2,
+  Save,
 } from "lucide-react";
 import { ShojiCard } from "@/components/ui/ShojiCard";
 import { useElderlyMode } from "@/context/ElderlyModeContext";
@@ -36,9 +38,27 @@ interface AuditLogItem {
   userName: string;
 }
 
+interface RtSettingsData {
+  rtNumber: string;
+  rwNumber: string;
+  housingName: string;
+  kelurahan: string;
+  kecamatan: string;
+  city: string;
+  bankName: string;
+  bankAccountNumber: string;
+  bankAccountHolder: string;
+  securityPhone: string;
+  rtPhone: string;
+  rtHeadName: string;
+  rwHeadName: string;
+}
+
 interface SettingsClientProps {
   user: SessionUser;
   canManageAccounts: boolean;
+  canEditRtSettings: boolean;
+  initialRtSettings: RtSettingsData | null;
   initialUsers: ManagedUserItem[];
   recentLogs: AuditLogItem[];
 }
@@ -46,11 +66,63 @@ interface SettingsClientProps {
 export function SettingsClient({
   user,
   canManageAccounts,
+  canEditRtSettings,
+  initialRtSettings,
   initialUsers,
   recentLogs,
 }: SettingsClientProps) {
   const router = useRouter();
   const { elderlyMode, toggleElderlyMode } = useElderlyMode();
+
+  // State Master Pengaturan RT 27
+  const [rtForm, setRtForm] = useState<RtSettingsData>(
+    initialRtSettings ?? {
+      rtNumber: "27",
+      rwNumber: "07",
+      housingName: "Perumahan Shojiland",
+      kelurahan: "Karangtanjung",
+      kecamatan: "Candi",
+      city: "Kabupaten Sidoarjo",
+      bankName: "BCA",
+      bankAccountNumber: "018-2727-0027",
+      bankAccountHolder: "Kas RT 27 Shojiland",
+      securityPhone: "081127002727",
+      rtPhone: "081100000002",
+      rtHeadName: "Bpk. Hendra Wijaya",
+      rwHeadName: "Bpk. Bambang Sutrisno",
+    }
+  );
+  const [rtSaving, setRtSaving] = useState(false);
+  const [rtMsg, setRtMsg] = useState<{ type: "ok" | "err"; text: string } | null>(
+    null
+  );
+
+  const handleSaveRtSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setRtMsg(null);
+    setRtSaving(true);
+    try {
+      const res = await fetch("/api/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(rtForm),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setRtMsg({ type: "err", text: data.error ?? "Gagal menyimpan pengaturan." });
+      } else {
+        setRtMsg({
+          type: "ok",
+          text: "Data Master Pengaturan RT 27 berhasil disimpan!",
+        });
+        router.refresh();
+      }
+    } catch {
+      setRtMsg({ type: "err", text: "Gagal terhubung ke server." });
+    } finally {
+      setRtSaving(false);
+    }
+  };
 
   // State Ubah PIN
   const [currentPin, setCurrentPin] = useState("");
@@ -348,6 +420,237 @@ export function SettingsClient({
           </button>
         </form>
       </ShojiCard>
+
+      {/* 2.5 Master Pengaturan RT 27 (Khusus Ketua RT / Admin RW) */}
+      {canEditRtSettings && (
+        <ShojiCard watermark watermarkSize="md">
+          <div className="flex items-center gap-2.5 mb-4">
+            <div className="w-10 h-10 rounded-2xl bg-[#EFF6FF] text-[#1D4ED8] flex items-center justify-center">
+              <Building2 className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="text-lg font-black text-[#1E1B18]">
+                Data Master Profil RT 27 & Rekening Kas
+              </h2>
+              <p className="text-xs font-semibold text-[#5C534B]">
+                Digunakan untuk kop surat pengantar, info pembayaran iuran, dan
+                tombol darurat satpam
+              </p>
+            </div>
+          </div>
+
+          <form onSubmit={handleSaveRtSettings} className="space-y-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-extrabold text-[#1E1B18] mb-1">
+                  Nama Perumahan
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={rtForm.housingName}
+                  onChange={(e) =>
+                    setRtForm({ ...rtForm, housingName: e.target.value })
+                  }
+                  className="w-full min-h-[46px] px-3.5 rounded-xl border-2 border-[#E6D5C8] text-sm font-bold"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-xs font-extrabold text-[#1E1B18] mb-1">
+                    Nomor RT
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={rtForm.rtNumber}
+                    onChange={(e) =>
+                      setRtForm({ ...rtForm, rtNumber: e.target.value })
+                    }
+                    className="w-full min-h-[46px] px-3.5 rounded-xl border-2 border-[#E6D5C8] text-sm font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-extrabold text-[#1E1B18] mb-1">
+                    Nomor RW
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={rtForm.rwNumber}
+                    onChange={(e) =>
+                      setRtForm({ ...rtForm, rwNumber: e.target.value })
+                    }
+                    className="w-full min-h-[46px] px-3.5 rounded-xl border-2 border-[#E6D5C8] text-sm font-bold"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-extrabold text-[#1E1B18] mb-1">
+                  Nama Ketua RT 27
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={rtForm.rtHeadName}
+                  onChange={(e) =>
+                    setRtForm({ ...rtForm, rtHeadName: e.target.value })
+                  }
+                  className="w-full min-h-[46px] px-3.5 rounded-xl border-2 border-[#E6D5C8] text-sm font-bold"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-extrabold text-[#1E1B18] mb-1">
+                  Nama Ketua RW
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={rtForm.rwHeadName}
+                  onChange={(e) =>
+                    setRtForm({ ...rtForm, rwHeadName: e.target.value })
+                  }
+                  className="w-full min-h-[46px] px-3.5 rounded-xl border-2 border-[#E6D5C8] text-sm font-bold"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-extrabold text-[#1E1B18] mb-1">
+                  No. HP Darurat Pos Satpam
+                </label>
+                <input
+                  type="tel"
+                  required
+                  value={rtForm.securityPhone}
+                  onChange={(e) =>
+                    setRtForm({ ...rtForm, securityPhone: e.target.value })
+                  }
+                  className="w-full min-h-[46px] px-3.5 rounded-xl border-2 border-[#E6D5C8] text-sm font-bold"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-extrabold text-[#1E1B18] mb-1">
+                  No. HP Ketua RT
+                </label>
+                <input
+                  type="tel"
+                  required
+                  value={rtForm.rtPhone}
+                  onChange={(e) =>
+                    setRtForm({ ...rtForm, rtPhone: e.target.value })
+                  }
+                  className="w-full min-h-[46px] px-3.5 rounded-xl border-2 border-[#E6D5C8] text-sm font-bold"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-extrabold text-[#1E1B18] mb-1">
+                  Kelurahan / Desa
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={rtForm.kelurahan}
+                  onChange={(e) =>
+                    setRtForm({ ...rtForm, kelurahan: e.target.value })
+                  }
+                  className="w-full min-h-[46px] px-3.5 rounded-xl border-2 border-[#E6D5C8] text-sm font-bold"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-extrabold text-[#1E1B18] mb-1">
+                  Kecamatan & Kota/Kab
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    type="text"
+                    required
+                    value={rtForm.kecamatan}
+                    onChange={(e) =>
+                      setRtForm({ ...rtForm, kecamatan: e.target.value })
+                    }
+                    placeholder="Kecamatan"
+                    className="w-full min-h-[46px] px-3 rounded-xl border-2 border-[#E6D5C8] text-sm font-bold"
+                  />
+                  <input
+                    type="text"
+                    required
+                    value={rtForm.city}
+                    onChange={(e) =>
+                      setRtForm({ ...rtForm, city: e.target.value })
+                    }
+                    placeholder="Kota/Kab"
+                    className="w-full min-h-[46px] px-3 rounded-xl border-2 border-[#E6D5C8] text-sm font-bold"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-extrabold text-[#1E1B18] mb-1">
+                  Bank & No. Rekening Kas RT
+                </label>
+                <div className="grid grid-cols-3 gap-2">
+                  <input
+                    type="text"
+                    required
+                    value={rtForm.bankName}
+                    onChange={(e) =>
+                      setRtForm({ ...rtForm, bankName: e.target.value })
+                    }
+                    placeholder="Bank"
+                    className="min-h-[46px] px-3 rounded-xl border-2 border-[#E6D5C8] text-sm font-bold"
+                  />
+                  <input
+                    type="text"
+                    required
+                    value={rtForm.bankAccountNumber}
+                    onChange={(e) =>
+                      setRtForm({
+                        ...rtForm,
+                        bankAccountNumber: e.target.value,
+                      })
+                    }
+                    placeholder="No. Rekening"
+                    className="col-span-2 min-h-[46px] px-3 rounded-xl border-2 border-[#E6D5C8] text-sm font-bold"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-extrabold text-[#1E1B18] mb-1">
+                  Atas Nama Rekening Kas
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={rtForm.bankAccountHolder}
+                  onChange={(e) =>
+                    setRtForm({ ...rtForm, bankAccountHolder: e.target.value })
+                  }
+                  className="w-full min-h-[46px] px-3.5 rounded-xl border-2 border-[#E6D5C8] text-sm font-bold"
+                />
+              </div>
+            </div>
+
+            {rtMsg && (
+              <div
+                className={`rounded-xl px-4 py-2.5 text-sm font-bold border-2 ${
+                  rtMsg.type === "ok"
+                    ? "bg-[#ECFDF3] border-[#86EFAC] text-[#166534]"
+                    : "bg-[#FFF0F0] border-[#FCA5A5] text-[#991B1B]"
+                }`}
+              >
+                {rtMsg.text}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={rtSaving}
+              className="shoji-btn-primary min-h-[48px] px-6 rounded-2xl text-sm font-black inline-flex items-center gap-2 disabled:opacity-60"
+            >
+              <Save className="w-4 h-4" />
+              {rtSaving ? "Menyimpan..." : "Simpan Master Pengaturan RT"}
+            </button>
+          </form>
+        </ShojiCard>
+      )}
 
       {/* 3. Kelola Akun Pengguna (Khusus Admin RW, Ketua RT, Sekretaris) */}
       {canManageAccounts && (
