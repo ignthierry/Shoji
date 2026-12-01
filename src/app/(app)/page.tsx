@@ -135,7 +135,7 @@ export default async function DashboardPage() {
       desc: "Mading & kerja bakti",
       icon: Megaphone,
       accent: "bg-[#FDF2F8] text-[#BE185D]",
-      stage: "Tahap 4.5",
+      stage: "Aktif",
     },
     {
       href: "/pengaduan",
@@ -143,7 +143,7 @@ export default async function DashboardPage() {
       desc: "Lapor jalan & lampu",
       icon: MessageSquareWarning,
       accent: "bg-[#FEF2F2] text-[#B91C1C]",
-      stage: "Tahap 4.5",
+      stage: "Aktif",
     },
     {
       href: "/keamanan",
@@ -151,7 +151,7 @@ export default async function DashboardPage() {
       desc: "Jadwal & lapor 1×24 jam",
       icon: ShieldCheck,
       accent: "bg-[#F3E8FF] text-[#7E22CE]",
-      stage: "Tahap 4.5",
+      stage: "Aktif",
     },
     {
       href: "/pengaturan",
