@@ -1,0 +1,577 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================
+// ENUMS
+// ============================================================
+
+enum UserRole {
+  admin_rw
+  ketua_rt
+  sekretaris
+  bendahara
+  warga
+}
+
+enum OccupancyStatus {
+  tetap
+  kontrak
+  kos
+  kosong
+}
+
+enum DuesTier {
+  normal
+  kontrak
+  kos
+  kosong
+}
+
+enum Gender {
+  L
+  P
+}
+
+enum FamilyRelation {
+  kepala_keluarga
+  istri
+  anak
+  orang_tua
+  famili_lain
+  penghuni
+}
+
+enum ResidencyStatus {
+  aktif
+  pindah
+  meninggal
+}
+
+enum MutationType {
+  datang
+  pindah
+  meninggal
+}
+
+enum InvoiceStatus {
+  belum_bayar
+  menunggu_verifikasi
+  lunas
+  ditolak
+}
+
+enum PaymentMethod {
+  transfer
+  qris
+  tunai
+}
+
+enum VerificationStatus {
+  pending
+  approved
+  rejected
+}
+
+enum CashType {
+  pemasukan
+  pengeluaran
+}
+
+enum LetterType {
+  domisili
+  sktm
+  pengantar_ktp_kk
+  pengantar_nikah
+  keterangan_usaha
+  lainnya
+}
+
+enum LetterStatus {
+  diajukan
+  disetujui_rt
+  disetujui_rw
+  ditolak
+}
+
+enum InfoType {
+  pengumuman
+  agenda
+}
+
+enum InfoCategory {
+  umum
+  penting
+  darurat
+  kerja_bakti
+  rapat
+  posyandu
+  agustusan
+}
+
+enum ComplaintCategory {
+  jalan
+  lampu
+  sampah
+  keamanan
+  fasilitas
+  lainnya
+}
+
+enum ComplaintStatus {
+  baru
+  diproses
+  selesai
+  ditolak
+}
+
+enum PatrolStatus {
+  terjadwal
+  selesai
+  dibatalkan
+}
+
+enum GuestStatus {
+  menginap
+  sudah_pulang
+}
+
+enum NotificationType {
+  iuran
+  surat
+  pengumuman
+  pengaduan
+  keamanan
+  sistem
+}
+
+enum NotificationChannel {
+  in_app
+  whatsapp
+}
+
+// ============================================================
+// A. PENGATURAN & AUTENTIKASI
+// ============================================================
+
+model RtSetting {
+  id                Int      @id @default(autoincrement())
+  rtNumber          String   @default("27") @map("rt_number") @db.VarChar(10)
+  rwNumber          String   @default("07") @map("rw_number") @db.VarChar(10)
+  housingName       String   @default("Perumahan Shojiland") @map("housing_name") @db.VarChar(120)
+  kelurahan         String   @default("Karangtanjung") @db.VarChar(100)
+  kecamatan         String   @default("Candi") @db.VarChar(100)
+  city              String   @default("Kabupaten Sidoarjo") @db.VarChar(100)
+  bankName          String   @default("BCA") @map("bank_name") @db.VarChar(60)
+  bankAccountNumber String   @default("018-2727-0027") @map("bank_account_number") @db.VarChar(40)
+  bankAccountHolder String   @default("Kas RT 27 Shojiland") @map("bank_account_holder") @db.VarChar(120)
+  qrisImageUrl      String?  @map("qris_image_url") @db.VarChar(255)
+  securityPhone     String   @default("081127002727") @map("security_phone") @db.VarChar(20)
+  rtPhone           String   @default("081234560027") @map("rt_phone") @db.VarChar(20)
+  rtHeadName        String   @default("Bpk. Hendra Wijaya") @map("rt_head_name") @db.VarChar(120)
+  rtSignatureUrl    String?  @map("rt_signature_url") @db.VarChar(255)
+  rtStampUrl        String?  @map("rt_stamp_url") @db.VarChar(255)
+  rwHeadName        String   @default("Bpk. Bambang Sutrisno") @map("rw_head_name") @db.VarChar(120)
+  rwSignatureUrl    String?  @map("rw_signature_url") @db.VarChar(255)
+  rwStampUrl        String?  @map("rw_stamp_url") @db.VarChar(255)
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  @@map("rt_settings")
+}
+
+model User {
+  id                  Int       @id @default(autoincrement())
+  residentId          Int?      @unique @map("resident_id")
+  fullName            String    @map("full_name") @db.VarChar(120)
+  phone               String    @unique @db.VarChar(20)
+  pinHash             String    @map("pin_hash") @db.VarChar(255)
+  role                UserRole  @default(warga)
+  isActive            Boolean   @default(true) @map("is_active")
+  elderlyMode         Boolean   @default(false) @map("elderly_mode")
+  failedLoginAttempts Int       @default(0) @map("failed_login_attempts")
+  lockedUntil         DateTime? @map("locked_until")
+  lastLoginAt         DateTime? @map("last_login_at")
+  createdAt           DateTime  @default(now()) @map("created_at")
+  updatedAt           DateTime  @updatedAt @map("updated_at")
+
+  resident             Resident?           @relation(fields: [residentId], references: [id], onDelete: SetNull)
+  recordedMutations    ResidentMutation[]  @relation("MutationRecorder")
+  submittedPayments    DuesPayment[]       @relation("PaymentSubmitter")
+  verifiedPayments     DuesPayment[]       @relation("PaymentVerifier")
+  cashEntries          CashLedger[]        @relation("CashCreator")
+  requestedLetters     LetterRequest[]     @relation("LetterRequester")
+  rtApprovedLetters    LetterRequest[]     @relation("LetterRtApprover")
+  rwApprovedLetters    LetterRequest[]     @relation("LetterRwApprover")
+  announcementsCreated AnnouncementEvent[] @relation("AnnouncementCreator")
+  handledComplaints    Complaint[]         @relation("ComplaintHandler")
+  patrolsCreated       PatrolSchedule[]    @relation("PatrolCreator")
+  guestReports         GuestReport[]       @relation("GuestReporter")
+  notifications        Notification[]
+  auditLogs            AuditLog[]
+
+  @@index([role])
+  @@map("users")
+}
+
+// ============================================================
+// B. RUMAH, KK & DATA WARGA DETAIL
+// ============================================================
+
+model House {
+  id              Int             @id @default(autoincrement())
+  rtNumber        String          @default("27") @map("rt_number") @db.VarChar(10)
+  blok            String          @db.VarChar(12)
+  noRumah         String          @map("no_rumah") @db.VarChar(12)
+  fullAddress     String          @map("full_address") @db.VarChar(60)
+  occupancyStatus OccupancyStatus @default(tetap) @map("occupancy_status")
+  duesTier        DuesTier        @default(normal) @map("dues_tier")
+  notes           String?         @db.Text
+  createdAt       DateTime        @default(now()) @map("created_at")
+  updatedAt       DateTime        @updatedAt @map("updated_at")
+
+  households   Household[]
+  mutations    ResidentMutation[]
+  duesInvoices DuesInvoice[]
+  complaints   Complaint[]
+  guestReports GuestReport[]
+
+  @@unique([rtNumber, blok, noRumah])
+  @@index([blok])
+  @@map("houses")
+}
+
+model Household {
+  id               Int       @id @default(autoincrement())
+  houseId          Int       @map("house_id")
+  noKkEncrypted    String    @map("no_kk_encrypted") @db.Text
+  noKkHash         String    @unique @map("no_kk_hash") @db.Char(64)
+  noKkMasked       String    @map("no_kk_masked") @db.VarChar(24)
+  headOfFamilyName String    @map("head_of_family_name") @db.VarChar(120)
+  moveInDate       DateTime? @map("move_in_date") @db.Date
+  isActive         Boolean   @default(true) @map("is_active")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  house     House      @relation(fields: [houseId], references: [id], onDelete: Cascade)
+  residents Resident[]
+
+  @@index([houseId])
+  @@map("households")
+}
+
+model Resident {
+  id                   Int             @id @default(autoincrement())
+  householdId          Int             @map("household_id")
+  nikEncrypted         String          @map("nik_encrypted") @db.Text
+  nikHash              String          @unique @map("nik_hash") @db.Char(64)
+  nikMasked            String          @map("nik_masked") @db.VarChar(24)
+  fullName             String          @map("full_name") @db.VarChar(120)
+  birthPlace           String?         @map("birth_place") @db.VarChar(80)
+  birthDate            DateTime?       @map("birth_date") @db.Date
+  gender               Gender          @default(L)
+  religion             String?         @db.VarChar(40)
+  maritalStatus        String?         @map("marital_status") @db.VarChar(40)
+  education            String?         @db.VarChar(60)
+  occupation           String?         @db.VarChar(80)
+  familyRelation       FamilyRelation  @default(kepala_keluarga) @map("family_relation")
+  phone                String?         @db.VarChar(20)
+  hidePhoneInDirectory Boolean         @default(true) @map("hide_phone_in_directory")
+  residencyStatus      ResidencyStatus @default(aktif) @map("residency_status")
+  createdAt            DateTime        @default(now()) @map("created_at")
+  updatedAt            DateTime        @updatedAt @map("updated_at")
+
+  household      Household          @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  userAccount    User?
+  mutations      ResidentMutation[]
+  letterRequests LetterRequest[]
+  complaints     Complaint[]
+
+  @@index([householdId])
+  @@index([fullName])
+  @@index([residencyStatus])
+  @@map("residents")
+}
+
+model ResidentMutation {
+  id                  Int          @id @default(autoincrement())
+  residentId          Int          @map("resident_id")
+  houseId             Int          @map("house_id")
+  mutationType        MutationType @map("mutation_type")
+  mutationDate        DateTime     @map("mutation_date") @db.Date
+  originOrDestination String?      @map("origin_or_destination") @db.VarChar(200)
+  notes               String?      @db.Text
+  recordedById        Int          @map("recorded_by")
+  createdAt           DateTime     @default(now()) @map("created_at")
+
+  resident   Resident @relation(fields: [residentId], references: [id], onDelete: Cascade)
+  house      House    @relation(fields: [houseId], references: [id], onDelete: Cascade)
+  recordedBy User     @relation("MutationRecorder", fields: [recordedById], references: [id])
+
+  @@index([residentId])
+  @@index([houseId])
+  @@map("resident_mutations")
+}
+
+// ============================================================
+// C. IURAN BULANAN, GAMIFIKASI & BUKU KAS
+// ============================================================
+
+model DuesCategory {
+  id            Int      @id @default(autoincrement())
+  name          String   @db.VarChar(80)
+  amountNormal  Int      @default(0) @map("amount_normal")
+  amountKontrak Int      @default(0) @map("amount_kontrak")
+  amountKos     Int      @default(0) @map("amount_kos")
+  amountKosong  Int      @default(0) @map("amount_kosong")
+  isActive      Boolean  @default(true) @map("is_active")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  invoiceItems DuesInvoiceItem[]
+
+  @@map("dues_categories")
+}
+
+model DuesInvoice {
+  id          Int           @id @default(autoincrement())
+  houseId     Int           @map("house_id")
+  periodYear  Int           @map("period_year")
+  periodMonth Int           @map("period_month")
+  totalAmount Int           @map("total_amount")
+  status      InvoiceStatus @default(belum_bayar)
+  dueDate     DateTime      @map("due_date") @db.Date
+  paidAt      DateTime?     @map("paid_at")
+  isOnTime    Boolean       @default(false) @map("is_on_time")
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+
+  house    House             @relation(fields: [houseId], references: [id], onDelete: Cascade)
+  items    DuesInvoiceItem[]
+  payments DuesPayment[]
+
+  @@unique([houseId, periodYear, periodMonth])
+  @@index([status])
+  @@index([periodYear, periodMonth])
+  @@map("dues_invoices")
+}
+
+model DuesInvoiceItem {
+  id                   Int    @id @default(autoincrement())
+  invoiceId            Int    @map("invoice_id")
+  categoryId           Int    @map("category_id")
+  categoryNameSnapshot String @map("category_name_snapshot") @db.VarChar(80)
+  amount               Int
+
+  invoice  DuesInvoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  category DuesCategory @relation(fields: [categoryId], references: [id])
+
+  @@index([invoiceId])
+  @@map("dues_invoice_items")
+}
+
+model DuesPayment {
+  id                 Int                @id @default(autoincrement())
+  invoiceId          Int                @map("invoice_id")
+  submittedById      Int                @map("submitted_by")
+  paymentMethod      PaymentMethod      @default(transfer) @map("payment_method")
+  amountPaid         Int                @map("amount_paid")
+  proofImageUrl      String?            @map("proof_image_url") @db.VarChar(255)
+  notes              String?            @db.Text
+  verificationStatus VerificationStatus @default(pending) @map("verification_status")
+  verifiedById       Int?               @map("verified_by")
+  verifiedAt         DateTime?          @map("verified_at")
+  rejectionReason    String?            @map("rejection_reason") @db.Text
+  createdAt          DateTime           @default(now()) @map("created_at")
+
+  invoice     DuesInvoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  submittedBy User        @relation("PaymentSubmitter", fields: [submittedById], references: [id])
+  verifiedBy  User?       @relation("PaymentVerifier", fields: [verifiedById], references: [id])
+  cashEntry   CashLedger?
+
+  @@index([invoiceId])
+  @@index([verificationStatus])
+  @@map("dues_payments")
+}
+
+model CashLedger {
+  id                 Int      @id @default(autoincrement())
+  transactionDate    DateTime @map("transaction_date") @db.Date
+  type               CashType
+  category           String   @db.VarChar(80)
+  description        String   @db.Text
+  amount             Int
+  receiptImageUrl    String?  @map("receipt_image_url") @db.VarChar(255)
+  referencePaymentId Int?     @unique @map("reference_payment_id")
+  createdById        Int      @map("created_by")
+  createdAt          DateTime @default(now()) @map("created_at")
+
+  referencePayment DuesPayment? @relation(fields: [referencePaymentId], references: [id], onDelete: SetNull)
+  createdBy        User         @relation("CashCreator", fields: [createdById], references: [id])
+
+  @@index([transactionDate])
+  @@index([type])
+  @@map("cash_ledger")
+}
+
+// ============================================================
+// D. SURAT PENGANTAR, INFORMASI, PENGADUAN & KEAMANAN
+// ============================================================
+
+model LetterRequest {
+  id               Int          @id @default(autoincrement())
+  letterNumber     String?      @unique @map("letter_number") @db.VarChar(60)
+  verificationCode String       @unique @map("verification_code") @db.Char(36)
+  residentId       Int          @map("resident_id")
+  requestedById    Int          @map("requested_by")
+  letterType       LetterType   @map("letter_type")
+  purpose          String       @db.Text
+  additionalData   Json?        @map("additional_data")
+  status           LetterStatus @default(diajukan)
+  rtApprovedById   Int?         @map("rt_approved_by")
+  rtApprovedAt     DateTime?    @map("rt_approved_at")
+  rwApprovedById   Int?         @map("rw_approved_by")
+  rwApprovedAt     DateTime?    @map("rw_approved_at")
+  rejectionReason  String?      @map("rejection_reason") @db.Text
+  createdAt        DateTime     @default(now()) @map("created_at")
+  updatedAt        DateTime     @updatedAt @map("updated_at")
+
+  resident     Resident @relation(fields: [residentId], references: [id], onDelete: Cascade)
+  requestedBy  User     @relation("LetterRequester", fields: [requestedById], references: [id])
+  rtApprovedBy User?    @relation("LetterRtApprover", fields: [rtApprovedById], references: [id])
+  rwApprovedBy User?    @relation("LetterRwApprover", fields: [rwApprovedById], references: [id])
+
+  @@index([status])
+  @@index([residentId])
+  @@map("letter_requests")
+}
+
+model AnnouncementEvent {
+  id           Int          @id @default(autoincrement())
+  type         InfoType     @default(pengumuman)
+  title        String       @db.VarChar(180)
+  content      String       @db.Text
+  category     InfoCategory @default(umum)
+  imageUrl     String?      @map("image_url") @db.VarChar(255)
+  eventStartAt DateTime?    @map("event_start_at")
+  eventEndAt   DateTime?    @map("event_end_at")
+  location     String?      @db.VarChar(160)
+  isPinned     Boolean      @default(false) @map("is_pinned")
+  createdById  Int          @map("created_by")
+  createdAt    DateTime     @default(now()) @map("created_at")
+  updatedAt    DateTime     @updatedAt @map("updated_at")
+
+  createdBy User @relation("AnnouncementCreator", fields: [createdById], references: [id])
+
+  @@index([type, isPinned])
+  @@map("announcements_events")
+}
+
+model Complaint {
+  id               Int               @id @default(autoincrement())
+  residentId       Int?              @map("resident_id")
+  houseId          Int?              @map("house_id")
+  category         ComplaintCategory @default(lainnya)
+  title            String            @db.VarChar(160)
+  description      String            @db.Text
+  locationDetail   String?           @map("location_detail") @db.VarChar(160)
+  photoUrl         String?           @map("photo_url") @db.VarChar(255)
+  status           ComplaintStatus   @default(baru)
+  handlerNotes     String?           @map("handler_notes") @db.Text
+  resolvedPhotoUrl String?           @map("resolved_photo_url") @db.VarChar(255)
+  handledById      Int?              @map("handled_by")
+  resolvedAt       DateTime?         @map("resolved_at")
+  createdAt        DateTime          @default(now()) @map("created_at")
+  updatedAt        DateTime          @updatedAt @map("updated_at")
+
+  resident  Resident? @relation(fields: [residentId], references: [id], onDelete: SetNull)
+  house     House?    @relation(fields: [houseId], references: [id], onDelete: SetNull)
+  handledBy User?     @relation("ComplaintHandler", fields: [handledById], references: [id])
+
+  @@index([status])
+  @@map("complaints")
+}
+
+model PatrolSchedule {
+  id              Int          @id @default(autoincrement())
+  patrolDate      DateTime     @map("patrol_date") @db.Date
+  shiftLabel      String       @default("22:00 - 04:00") @map("shift_label") @db.VarChar(40)
+  blokArea        String       @map("blok_area") @db.VarChar(100)
+  assignedMembers Json         @map("assigned_members")
+  status          PatrolStatus @default(terjadwal)
+  notes           String?      @db.Text
+  createdById     Int          @map("created_by")
+  createdAt       DateTime     @default(now()) @map("created_at")
+
+  createdBy User @relation("PatrolCreator", fields: [createdById], references: [id])
+
+  @@index([patrolDate])
+  @@map("patrol_schedules")
+}
+
+model GuestReport {
+  id                    Int         @id @default(autoincrement())
+  hostHouseId           Int         @map("host_house_id")
+  reportedById          Int         @map("reported_by")
+  guestName             String      @map("guest_name") @db.VarChar(120)
+  guestIdLast4          String?     @map("guest_id_last4") @db.VarChar(4)
+  guestPhone            String?     @map("guest_phone") @db.VarChar(20)
+  originAddress         String      @map("origin_address") @db.VarChar(200)
+  arrivalDate           DateTime    @map("arrival_date") @db.Date
+  expectedDepartureDate DateTime?   @map("expected_departure_date") @db.Date
+  purpose               String      @db.VarChar(200)
+  status                GuestStatus @default(menginap)
+  createdAt             DateTime    @default(now()) @map("created_at")
+  updatedAt             DateTime    @updatedAt @map("updated_at")
+
+  hostHouse  House @relation(fields: [hostHouseId], references: [id], onDelete: Cascade)
+  reportedBy User  @relation("GuestReporter", fields: [reportedById], references: [id])
+
+  @@index([hostHouseId])
+  @@index([status])
+  @@map("guest_reports")
+}
+
+// ============================================================
+// E. NOTIFIKASI & AUDIT LOG KEAMANAN
+// ============================================================
+
+model Notification {
+  id        Int                 @id @default(autoincrement())
+  userId    Int                 @map("user_id")
+  title     String              @db.VarChar(160)
+  body      String              @db.Text
+  type      NotificationType    @default(sistem)
+  channel   NotificationChannel @default(in_app)
+  isRead    Boolean             @default(false) @map("is_read")
+  actionUrl String?             @map("action_url") @db.VarChar(255)
+  createdAt DateTime            @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead])
+  @@map("notifications")
+}
+
+model AuditLog {
+  id         Int      @id @default(autoincrement())
+  userId     Int?     @map("user_id")
+  action     String   @db.VarChar(80)
+  entityType String   @map("entity_type") @db.VarChar(60)
+  entityId   String?  @map("entity_id") @db.VarChar(60)
+  metadata   Json?
+  ipAddress  String?  @map("ip_address") @db.VarChar(64)
+  userAgent  String?  @map("user_agent") @db.VarChar(255)
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([action])
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}

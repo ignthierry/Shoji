@@ -1,0 +1,71 @@
+@import "tailwindcss";
+
+:root {
+  --shoji-red: #ce1f26;
+  --shoji-red-dark: #a6141b;
+  --shoji-red-soft: #fdecec;
+  --shoji-cream: #fffbf7;
+  --shoji-surface: #ffffff;
+  --shoji-wood: #c88a55;
+  --shoji-ink: #1e1b18;
+  --shoji-muted: #5c534b;
+  --shoji-border: #f0e4db;
+}
+
+html {
+  font-size: 16px;
+  scroll-behavior: smooth;
+  background-color: var(--shoji-cream);
+  color: var(--shoji-ink);
+}
+
+/* Mode Lansia: perbesar seluruh skala teks, perjelas batas & kontras */
+html[data-elderly="true"] {
+  font-size: 19px;
+  --shoji-muted: #2d2621;
+  --shoji-border: #c9b5a6;
+}
+
+body {
+  background-color: var(--shoji-cream);
+  color: var(--shoji-ink);
+  font-family: var(--font-nunito), system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100dvh;
+  overflow-x: hidden;
+}
+
+/* Efek tombol empuk ramah sentuhan (Curves + Claymorphism lembut) */
+.shoji-btn-primary {
+  background: linear-gradient(180deg, #dc262e 0%, #ce1f26 100%);
+  color: #ffffff;
+  box-shadow: 0 5px 0 #991319, 0 10px 20px rgba(206, 31, 38, 0.22);
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.shoji-btn-primary:hover {
+  filter: brightness(1.03);
+}
+
+.shoji-btn-primary:active {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 #991319, 0 4px 10px rgba(206, 31, 38, 0.2);
+}
+
+/* Kartu bergaya Curves Soft-Lifted */
+.shoji-card {
+  background: var(--shoji-surface);
+  border: 2px solid var(--shoji-border);
+  box-shadow: 0 10px 26px -12px rgba(74, 32, 24, 0.14), 0 3px 0 rgba(235, 220, 208, 0.7);
+}
+
+html[data-elderly="true"] .shoji-card {
+  border-width: 2.5px;
+  border-color: #bfa593;
+  box-shadow: 0 6px 14px -8px rgba(30, 27, 24, 0.22);
+}
+
+/* Curved Bottom Nav lifted shadow */
+.curves-bottom-bar {
+  box-shadow: 0 -10px 30px -10px rgba(64, 24, 20, 0.16);
+}
