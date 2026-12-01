@@ -208,15 +208,15 @@ export function SuratClient({
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {/* Hero Header */}
-      <ShojiCard watermark watermarkSize="lg" className="p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+      <ShojiCard watermark watermarkSize="lg" className="p-5 sm:p-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
           <div>
             <span className="inline-block text-xs font-extrabold uppercase tracking-wider px-3 py-1 rounded-full bg-[#FDECEC] text-[#CE1F26]">
               Layanan Administrasi Online
             </span>
-            <h1 className="text-2xl font-black text-[#1E1B18] mt-1">
+            <h1 className="text-2xl font-black text-[#1E1B18] mt-1.5">
               Surat Pengantar RT 27 → RW
             </h1>
           </div>
@@ -225,7 +225,7 @@ export function SuratClient({
             <button
               type="button"
               onClick={() => setTab("ajukan")}
-              className="shoji-btn-primary min-h-[44px] px-4 rounded-2xl text-sm font-black inline-flex items-center gap-1.5"
+              className="shoji-btn-primary min-h-[46px] px-5 rounded-2xl text-sm font-black inline-flex items-center justify-center gap-2 shrink-0"
             >
               <FilePlus2 className="w-4 h-4" /> Ajukan Surat
             </button>
@@ -237,37 +237,39 @@ export function SuratClient({
           size={84}
           mood="happy"
           message="Ajukan surat Domisili, SKTM, atau Pengantar KTP dari rumah! Setelah disetujui RT 27 & RW, surat PDF bertanda tangan digital + QR Code siap langsung dicetak."
-          className="mb-4"
+          className="mb-5"
         />
 
-        <div className="grid grid-cols-3 gap-2.5">
-          <div className="rounded-2xl bg-[#FFFBEB] border-2 border-[#FDE68A] p-3">
-            <p className="text-[11px] font-extrabold text-[#92400E]">
+        <div className="grid grid-cols-3 gap-3">
+          <div className="rounded-2xl bg-[#FFFBEB] border-2 border-[#FDE68A] p-3.5 min-h-[84px] flex flex-col justify-between text-center">
+            <p className="text-[11px] font-extrabold text-[#92400E] leading-tight">
               Menunggu RT
             </p>
-            <p className="text-xl font-black text-[#78350F]">
+            <p className="text-2xl font-black text-[#78350F] mt-1">
               {stats.pendingRt}
             </p>
           </div>
-          <div className="rounded-2xl bg-[#EFF6FF] border-2 border-[#BFDBFE] p-3">
-            <p className="text-[11px] font-extrabold text-[#1E40AF]">
+          <div className="rounded-2xl bg-[#EFF6FF] border-2 border-[#BFDBFE] p-3.5 min-h-[84px] flex flex-col justify-between text-center">
+            <p className="text-[11px] font-extrabold text-[#1E40AF] leading-tight">
               Menunggu RW
             </p>
-            <p className="text-xl font-black text-[#1E3A8A]">
+            <p className="text-2xl font-black text-[#1E3A8A] mt-1">
               {stats.pendingRw}
             </p>
           </div>
-          <div className="rounded-2xl bg-[#F0FDF4] border-2 border-[#BBF7D0] p-3">
-            <p className="text-[11px] font-extrabold text-[#166534]">
+          <div className="rounded-2xl bg-[#F0FDF4] border-2 border-[#BBF7D0] p-3.5 min-h-[84px] flex flex-col justify-between text-center">
+            <p className="text-[11px] font-extrabold text-[#166534] leading-tight">
               Siap Cetak PDF
             </p>
-            <p className="text-xl font-black text-[#14532D]">{stats.done}</p>
+            <p className="text-2xl font-black text-[#14532D] mt-1">
+              {stats.done}
+            </p>
           </div>
         </div>
       </ShojiCard>
 
       {banner && (
-        <div className="rounded-2xl bg-[#ECFDF3] border-2 border-[#86EFAC] px-4 py-3 text-sm font-extrabold text-[#166534] flex items-center justify-between gap-2">
+        <div className="rounded-2xl bg-[#ECFDF3] border-2 border-[#86EFAC] px-4 py-3.5 text-sm font-extrabold text-[#166534] flex items-center justify-between gap-3">
           <span>{banner}</span>
           <button type="button" onClick={() => setBanner(null)}>
             <X className="w-4 h-4" />
@@ -275,20 +277,20 @@ export function SuratClient({
         </div>
       )}
 
-      {/* Tabs */}
-      <div className="flex flex-wrap gap-2.5 py-1">
+      {/* Tabs Simetris & Lega */}
+      <div className="grid grid-cols-1 sm:grid-cols-[repeat(auto-fit,minmax(170px,1fr))] gap-3">
         {isApprover && (
           <button
             type="button"
             onClick={() => setTab("persetujuan")}
-            className={`min-h-[44px] px-4 rounded-2xl border-2 text-sm font-black whitespace-nowrap inline-flex items-center gap-1.5 ${
+            className={`min-h-[50px] px-4 py-2.5 rounded-2xl border-2 text-sm font-black inline-flex items-center justify-center gap-2 transition ${
               tab === "persetujuan"
-                ? "bg-[#CE1F26] text-white border-[#991319]"
-                : "bg-white text-[#5C534B] border-[#EFE2D8]"
+                ? "bg-[#CE1F26] text-white border-[#991319] shadow-md"
+                : "bg-white text-[#5C534B] border-[#EFE2D8] hover:border-[#CE1F26]/40"
             }`}
           >
-            <ShieldCheck className="w-4 h-4" />
-            Antrean Persetujuan
+            <ShieldCheck className="w-4 h-4 shrink-0" />
+            <span>Antrean Persetujuan</span>
             {approvalQueue.length > 0 && (
               <span className="px-2 py-0.5 rounded-full bg-[#FEF3C7] text-[#92400E] text-xs font-black">
                 {approvalQueue.length}
@@ -300,26 +302,28 @@ export function SuratClient({
         <button
           type="button"
           onClick={() => setTab("daftar")}
-          className={`min-h-[44px] px-4 rounded-2xl border-2 text-sm font-black whitespace-nowrap inline-flex items-center gap-1.5 ${
+          className={`min-h-[50px] px-4 py-2.5 rounded-2xl border-2 text-sm font-black inline-flex items-center justify-center gap-2 transition ${
             tab === "daftar"
-              ? "bg-[#CE1F26] text-white border-[#991319]"
-              : "bg-white text-[#5C534B] border-[#EFE2D8]"
+              ? "bg-[#CE1F26] text-white border-[#991319] shadow-md"
+              : "bg-white text-[#5C534B] border-[#EFE2D8] hover:border-[#CE1F26]/40"
           }`}
         >
-          <FileText className="w-4 h-4" /> Riwayat & Unduh PDF ({letters.length})
+          <FileText className="w-4 h-4 shrink-0" />
+          <span>Riwayat & PDF ({letters.length})</span>
         </button>
 
         {canRequest && (
           <button
             type="button"
             onClick={() => setTab("ajukan")}
-            className={`min-h-[44px] px-4 rounded-2xl border-2 text-sm font-black whitespace-nowrap inline-flex items-center gap-1.5 ${
+            className={`min-h-[50px] px-4 py-2.5 rounded-2xl border-2 text-sm font-black inline-flex items-center justify-center gap-2 transition ${
               tab === "ajukan"
-                ? "bg-[#CE1F26] text-white border-[#991319]"
-                : "bg-white text-[#5C534B] border-[#EFE2D8]"
+                ? "bg-[#CE1F26] text-white border-[#991319] shadow-md"
+                : "bg-white text-[#5C534B] border-[#EFE2D8] hover:border-[#CE1F26]/40"
             }`}
           >
-            <FilePlus2 className="w-4 h-4" /> Ajukan Surat Baru
+            <FilePlus2 className="w-4 h-4 shrink-0" />
+            <span>Ajukan Surat Baru</span>
           </button>
         )}
       </div>
@@ -328,9 +332,9 @@ export function SuratClient({
           TAB 1: ANTREAN PERSETUJUAN (RT 27 / ADMIN RW)
          ====================================================== */}
       {tab === "persetujuan" && isApprover && (
-        <div className="space-y-3">
+        <div className="space-y-4">
           {approvalQueue.length === 0 ? (
-            <ShojiCard watermark watermarkSize="md">
+            <ShojiCard watermark watermarkSize="md" className="p-5">
               <ShojiMascot
                 pose="welcome"
                 size={84}
@@ -340,26 +344,26 @@ export function SuratClient({
             </ShojiCard>
           ) : (
             approvalQueue.map((l) => (
-              <ShojiCard key={l.id} watermark watermarkSize="sm" className="p-4 space-y-3">
-                <div className="flex items-start justify-between gap-2 flex-wrap">
-                  <div>
-                    <span className="text-xs font-black uppercase text-[#CE1F26]">
+              <ShojiCard key={l.id} watermark watermarkSize="sm" className="p-5 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                  <div className="space-y-1">
+                    <span className="inline-block text-xs font-black uppercase text-[#CE1F26]">
                       {LETTER_LABEL_MAP[l.letterType]}
                     </span>
-                    <h3 className="text-lg font-black text-[#1E1B18]">
+                    <h3 className="text-lg font-black text-[#1E1B18] leading-snug">
                       {l.residentName}{" "}
                       <span className="text-sm font-extrabold text-[#5C534B]">
                         ({l.houseAddress})
                       </span>
                     </h3>
                     {l.letterNumber && (
-                      <p className="text-xs font-extrabold text-[#1E40AF] mt-0.5">
+                      <p className="text-xs font-extrabold text-[#1E40AF]">
                         Nomor Surat: {l.letterNumber}
                       </p>
                     )}
                   </div>
                   <span
-                    className={`px-3 py-1 rounded-full text-xs font-black border ${
+                    className={`self-start px-3 py-1.5 rounded-full text-xs font-black border shrink-0 ${
                       STATUS_STYLE[l.status].cls
                     }`}
                   >
@@ -367,17 +371,17 @@ export function SuratClient({
                   </span>
                 </div>
 
-                <div className="rounded-xl bg-[#FFF8F5] border border-[#EFE0D7] p-3 text-sm font-bold text-[#1E1B18]">
+                <div className="rounded-2xl bg-[#FFF8F5] border border-[#EFE0D7] p-3.5 text-sm font-bold text-[#1E1B18] leading-relaxed">
                   Keperluan: {l.purpose}
                 </div>
 
-                <div className="flex flex-wrap gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
                   <button
                     type="button"
                     onClick={() => handleDecision(l, "approve")}
-                    className="flex-1 min-h-[46px] px-4 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-sm font-black inline-flex items-center justify-center gap-1.5"
+                    className="sm:col-span-2 min-h-[48px] px-4 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-sm font-black inline-flex items-center justify-center gap-2"
                   >
-                    <CheckCircle2 className="w-4 h-4" />
+                    <CheckCircle2 className="w-4 h-4 shrink-0" />
                     {l.status === "diajukan"
                       ? "Setujui RT 27 & Terbitkan Nomor"
                       : "Setujui RW & Sahkan PDF"}
@@ -385,9 +389,9 @@ export function SuratClient({
                   <button
                     type="button"
                     onClick={() => handleDecision(l, "reject")}
-                    className="min-h-[46px] px-4 rounded-xl bg-[#FEE2E2] text-[#991B1B] border border-[#FCA5A5] text-sm font-black inline-flex items-center gap-1"
+                    className="min-h-[48px] px-4 rounded-xl bg-[#FEE2E2] text-[#991B1B] border-2 border-[#FCA5A5] text-sm font-black inline-flex items-center justify-center gap-1.5"
                   >
-                    <XCircle className="w-4 h-4" /> Tolak
+                    <XCircle className="w-4 h-4 shrink-0" /> Tolak
                   </button>
                 </div>
               </ShojiCard>
@@ -400,9 +404,9 @@ export function SuratClient({
           TAB 2: RIWAYAT SURAT, STEPPER STATUS & UNDUH PDF
          ====================================================== */}
       {tab === "daftar" && (
-        <div className="space-y-3">
+        <div className="space-y-4">
           {letters.length === 0 ? (
-            <ShojiCard watermark={false} className="text-center py-8">
+            <ShojiCard watermark={false} className="text-center py-10">
               <p className="text-base font-black text-[#1E1B18]">
                 Belum ada pengajuan surat pengantar.
               </p>
@@ -412,23 +416,23 @@ export function SuratClient({
               const canPrint =
                 l.status === "disetujui_rw" || l.status === "disetujui_rt";
               return (
-                <ShojiCard key={l.id} watermark watermarkSize="sm" className="p-4 space-y-3">
-                  <div className="flex items-start justify-between gap-2 flex-wrap">
-                    <div>
+                <ShojiCard key={l.id} watermark watermarkSize="sm" className="p-5 space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                    <div className="space-y-1">
                       <p className="text-xs font-extrabold uppercase text-[#CE1F26]">
                         {LETTER_LABEL_MAP[l.letterType]}
                       </p>
-                      <h3 className="text-base font-black text-[#1E1B18]">
+                      <h3 className="text-base font-black text-[#1E1B18] leading-snug">
                         {l.residentName} • {l.houseAddress}
                       </h3>
                       {l.letterNumber && (
-                        <p className="text-xs font-extrabold text-[#1E40AF] mt-0.5">
+                        <p className="text-xs font-extrabold text-[#1E40AF]">
                           No. Surat: {l.letterNumber}
                         </p>
                       )}
                     </div>
                     <span
-                      className={`px-3 py-1 rounded-full text-[11px] font-black border ${
+                      className={`self-start px-3 py-1.5 rounded-full text-[11px] font-black border shrink-0 ${
                         STATUS_STYLE[l.status].cls
                       }`}
                     >
@@ -436,20 +440,21 @@ export function SuratClient({
                     </span>
                   </div>
 
-                  <p className="text-sm font-semibold text-[#5C534B]">
-                    Keperluan: <strong className="text-[#1E1B18]">{l.purpose}</strong>
+                  <p className="text-sm font-semibold text-[#5C534B] leading-relaxed">
+                    Keperluan:{" "}
+                    <strong className="text-[#1E1B18]">{l.purpose}</strong>
                   </p>
 
-                  {/* Stepper Visual 3 Tahap */}
+                  {/* Stepper Visual 3 Tahap Simetris */}
                   {l.status !== "ditolak" ? (
-                    <div className="grid grid-cols-3 gap-2 pt-1">
-                      <div className="rounded-xl p-2 bg-[#ECFDF3] border border-[#86EFAC] text-center">
+                    <div className="grid grid-cols-3 gap-2.5 pt-1">
+                      <div className="rounded-xl px-2 py-2.5 min-h-[44px] bg-[#ECFDF3] border border-[#86EFAC] flex items-center justify-center text-center">
                         <p className="text-[11px] font-black text-[#166534]">
                           1. Diajukan ✓
                         </p>
                       </div>
                       <div
-                        className={`rounded-xl p-2 border text-center ${
+                        className={`rounded-xl px-2 py-2.5 min-h-[44px] border flex items-center justify-center text-center ${
                           l.status === "disetujui_rt" ||
                           l.status === "disetujui_rw"
                             ? "bg-[#ECFDF3] border-[#86EFAC] text-[#166534]"
@@ -465,7 +470,7 @@ export function SuratClient({
                         </p>
                       </div>
                       <div
-                        className={`rounded-xl p-2 border text-center ${
+                        className={`rounded-xl px-2 py-2.5 min-h-[44px] border flex items-center justify-center text-center ${
                           l.status === "disetujui_rw"
                             ? "bg-[#ECFDF3] border-[#86EFAC] text-[#166534]"
                             : "bg-[#F9FAFB] border-[#E5E7EB] text-[#6B7280]"
@@ -477,39 +482,41 @@ export function SuratClient({
                       </div>
                     </div>
                   ) : (
-                    <div className="rounded-xl bg-[#FFF0F0] border border-[#FCA5A5] p-3 text-xs font-bold text-[#991B1B]">
+                    <div className="rounded-xl bg-[#FFF0F0] border border-[#FCA5A5] p-3.5 text-xs font-bold text-[#991B1B]">
                       Alasan penolakan: {l.rejectionReason}
                     </div>
                   )}
 
-                  {/* Aksi Unduh PDF & Cek Verifikasi QR */}
-                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                  {/* Aksi Unduh PDF & Cek Verifikasi QR Simetris */}
+                  <div className="pt-1">
                     {canPrint ? (
-                      <>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <a
                           href={`/api/letters/${l.id}/pdf`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="shoji-btn-primary min-h-[42px] px-4 rounded-xl text-xs font-black inline-flex items-center gap-1.5"
+                          className="shoji-btn-primary min-h-[46px] px-4 rounded-xl text-xs font-black inline-flex items-center justify-center gap-2"
                         >
-                          <Download className="w-4 h-4" />
-                          {l.status === "disetujui_rw"
-                            ? "Unduh PDF Resmi (RT + RW)"
-                            : "Pratinjau PDF (Baru RT 27)"}
+                          <Download className="w-4 h-4 shrink-0" />
+                          <span>
+                            {l.status === "disetujui_rw"
+                              ? "Unduh PDF Resmi (RT + RW)"
+                              : "Pratinjau PDF (Baru RT 27)"}
+                          </span>
                         </a>
                         <Link
                           href={`/verifikasi-surat/${l.verificationCode}`}
                           target="_blank"
-                          className="min-h-[42px] px-3.5 rounded-xl bg-[#FFF8F5] border-2 border-[#EEDBD2] text-xs font-black text-[#1E1B18] inline-flex items-center gap-1.5"
+                          className="min-h-[46px] px-4 rounded-xl bg-[#FFF8F5] border-2 border-[#EEDBD2] text-xs font-black text-[#1E1B18] inline-flex items-center justify-center gap-2 hover:border-[#CE1F26]/50 transition"
                         >
-                          <QrCode className="w-4 h-4 text-[#CE1F26]" /> Halaman
-                          Verifikasi QR
+                          <QrCode className="w-4 h-4 text-[#CE1F26] shrink-0" />
+                          <span>Halaman Verifikasi QR</span>
                         </Link>
-                      </>
+                      </div>
                     ) : (
-                      <span className="text-xs font-bold text-[#5C534B] inline-flex items-center gap-1">
-                        <Clock className="w-3.5 h-3.5" /> PDF otomatis aktif
-                        setelah disetujui RT 27
+                      <span className="text-xs font-bold text-[#5C534B] inline-flex items-center gap-1.5">
+                        <Clock className="w-4 h-4" /> PDF otomatis aktif setelah
+                        disetujui RT 27
                       </span>
                     )}
                   </div>
@@ -524,22 +531,22 @@ export function SuratClient({
           TAB 3: FORM AJUKAN SURAT BARU (RAMAH LANSIA)
          ====================================================== */}
       {tab === "ajukan" && canRequest && (
-        <ShojiCard watermark watermarkSize="md" className="p-5">
-          <h2 className="text-lg font-black text-[#1E1B18] mb-3">
+        <ShojiCard watermark watermarkSize="md" className="p-5 sm:p-6">
+          <h2 className="text-lg font-black text-[#1E1B18] mb-5">
             Formulir Pengajuan Surat Pengantar
           </h2>
 
-          <form onSubmit={handleSubmitLetter} className="space-y-4">
+          <form onSubmit={handleSubmitLetter} className="space-y-5">
             {/* Pilih Nama Warga */}
             <div>
-              <label className="block text-sm font-extrabold text-[#1E1B18] mb-1.5">
+              <label className="block text-sm font-extrabold text-[#1E1B18] mb-2">
                 1. Nama Warga yang Mengajukan
               </label>
               <select
                 required
                 value={selectedResidentId}
                 onChange={(e) => setSelectedResidentId(e.target.value)}
-                className="w-full min-h-[50px] px-3.5 rounded-2xl border-2 border-[#E6D5C8] bg-white text-sm font-bold"
+                className="w-full min-h-[52px] px-4 rounded-2xl border-2 border-[#E6D5C8] bg-white text-sm font-bold"
               >
                 {residentOptions.map((r) => (
                   <option key={r.id} value={r.id}>
@@ -549,12 +556,12 @@ export function SuratClient({
               </select>
             </div>
 
-            {/* Pilih Jenis Surat (Tombol Kartu Besar) */}
+            {/* Pilih Jenis Surat (Grid 2x3 Simetris & Lega) */}
             <div>
-              <label className="block text-sm font-extrabold text-[#1E1B18] mb-2">
+              <label className="block text-sm font-extrabold text-[#1E1B18] mb-2.5">
                 2. Pilih Jenis Surat
               </label>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 {LETTER_OPTIONS.map((opt) => {
                   const selected = letterType === opt.value;
                   return (
@@ -562,16 +569,16 @@ export function SuratClient({
                       key={opt.value}
                       type="button"
                       onClick={() => setLetterType(opt.value)}
-                      className={`text-left p-3.5 rounded-2xl border-2 transition ${
+                      className={`text-left p-4 min-h-[84px] rounded-2xl border-2 flex flex-col justify-center gap-1 transition ${
                         selected
-                          ? "bg-[#FFF4F2] border-[#CE1F26] ring-2 ring-[#CE1F26]/20"
+                          ? "bg-[#FFF4F2] border-[#CE1F26] ring-2 ring-[#CE1F26]/20 shadow-sm"
                           : "bg-white border-[#EFE2D8] hover:border-[#CE1F26]/40"
                       }`}
                     >
-                      <p className="text-sm font-black text-[#1E1B18]">
+                      <p className="text-sm font-black text-[#1E1B18] leading-snug">
                         {opt.label}
                       </p>
-                      <p className="text-xs font-semibold text-[#5C534B]">
+                      <p className="text-xs font-semibold text-[#5C534B] leading-snug">
                         {opt.desc}
                       </p>
                     </button>
@@ -582,7 +589,7 @@ export function SuratClient({
 
             {/* Keperluan Surat */}
             <div>
-              <label className="block text-sm font-extrabold text-[#1E1B18] mb-1.5">
+              <label className="block text-sm font-extrabold text-[#1E1B18] mb-2">
                 3. Keperluan Surat
               </label>
               <textarea
@@ -591,12 +598,12 @@ export function SuratClient({
                 value={purpose}
                 onChange={(e) => setPurpose(e.target.value)}
                 placeholder="Contoh: Persyaratan perpanjangan KTP elektronik di Kecamatan Candi"
-                className="w-full p-3.5 rounded-2xl border-2 border-[#E6D5C8] bg-white text-sm font-bold focus:outline-none focus:border-[#CE1F26]"
+                className="w-full p-4 rounded-2xl border-2 border-[#E6D5C8] bg-white text-sm font-bold focus:outline-none focus:border-[#CE1F26]"
               />
             </div>
 
             {formError && (
-              <div className="rounded-xl bg-[#FFF0F0] border-2 border-[#FCA5A5] px-4 py-2.5 text-sm font-bold text-[#991B1B]">
+              <div className="rounded-xl bg-[#FFF0F0] border-2 border-[#FCA5A5] px-4 py-3 text-sm font-bold text-[#991B1B]">
                 {formError}
               </div>
             )}
