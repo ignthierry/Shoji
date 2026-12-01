@@ -501,45 +501,45 @@ export function WargaClient({
           className="mb-4"
         />
 
-        {/* 4 Mini KPI Kartu */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-          <div className="rounded-2xl bg-[#FFF6F2] border-2 border-[#F3DDD4] p-3">
+        {/* 4 Mini KPI Kartu Simetris */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="rounded-2xl bg-[#FFF6F2] border-2 border-[#F3DDD4] p-3.5 min-h-[82px] flex flex-col justify-between text-center">
             <p className="text-[11px] font-extrabold text-[#5C534B]">
               Total Rumah
             </p>
-            <p className="text-xl font-black text-[#1E1B18]">
+            <p className="text-2xl font-black text-[#1E1B18]">
               {stats.totalHouses}
             </p>
           </div>
-          <div className="rounded-2xl bg-[#F0FDF4] border-2 border-[#BBF7D0] p-3">
+          <div className="rounded-2xl bg-[#F0FDF4] border-2 border-[#BBF7D0] p-3.5 min-h-[82px] flex flex-col justify-between text-center">
             <p className="text-[11px] font-extrabold text-[#166534]">
               Warga Tetap
             </p>
-            <p className="text-xl font-black text-[#14532D]">
+            <p className="text-2xl font-black text-[#14532D]">
               {stats.tetapCount}
             </p>
           </div>
-          <div className="rounded-2xl bg-[#EFF6FF] border-2 border-[#BFDBFE] p-3">
+          <div className="rounded-2xl bg-[#EFF6FF] border-2 border-[#BFDBFE] p-3.5 min-h-[82px] flex flex-col justify-between text-center">
             <p className="text-[11px] font-extrabold text-[#1E40AF]">
               Kontrak / Kos
             </p>
-            <p className="text-xl font-black text-[#1E3A8A]">
+            <p className="text-2xl font-black text-[#1E3A8A]">
               {stats.kontrakCount + stats.kosCount}
             </p>
           </div>
-          <div className="rounded-2xl bg-[#F9FAFB] border-2 border-[#E5E7EB] p-3">
+          <div className="rounded-2xl bg-[#F9FAFB] border-2 border-[#E5E7EB] p-3.5 min-h-[82px] flex flex-col justify-between text-center">
             <p className="text-[11px] font-extrabold text-[#4B5563]">
               Rumah Kosong
             </p>
-            <p className="text-xl font-black text-[#374151]">
+            <p className="text-2xl font-black text-[#374151]">
               {stats.kosongCount}
             </p>
           </div>
         </div>
       </ShojiCard>
 
-      {/* Tab Navigasi Curves Pill */}
-      <div className="flex flex-wrap gap-2.5 py-1">
+      {/* Tab Navigasi Curves Pill Simetris */}
+      <div className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-3">
         {[
           { id: "peta", label: "Peta Blok (EA–EJ)", icon: Home },
           { id: "daftar", label: "Daftar Warga", icon: Users },
@@ -557,14 +557,14 @@ export function WargaClient({
               onClick={() =>
                 setActiveTab(tab.id as "peta" | "daftar" | "mutasi" | "master")
               }
-              className={`min-h-[46px] px-4 rounded-2xl border-2 text-sm font-black inline-flex items-center gap-2 whitespace-nowrap transition ${
+              className={`min-h-[50px] px-3.5 py-2.5 rounded-2xl border-2 text-xs sm:text-sm font-black inline-flex items-center justify-center gap-2 transition ${
                 active
                   ? "bg-[#CE1F26] text-white border-[#991319] shadow-md"
                   : "bg-white text-[#5C534B] border-[#EFE2D8] hover:border-[#CE1F26]/40"
               }`}
             >
-              <Icon className="w-4 h-4" />
-              {tab.label}
+              <Icon className="w-4 h-4 shrink-0" />
+              <span>{tab.label}</span>
             </button>
           );
         })}
@@ -587,7 +587,7 @@ export function WargaClient({
               </p>
             </div>
 
-            <div className="flex flex-wrap gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
               {blocks.map((b) => {
                 const isSelected = selectedBlock === b.blok;
                 return (
@@ -595,13 +595,13 @@ export function WargaClient({
                     key={b.blok}
                     type="button"
                     onClick={() => handleSelectBlock(b.blok)}
-                    className={`min-h-[42px] px-3.5 rounded-xl border-2 text-sm font-black transition ${
+                    className={`min-h-[44px] px-3 rounded-xl border-2 text-sm font-black flex items-center justify-center gap-1 transition ${
                       isSelected
                         ? "bg-[#CE1F26] text-white border-[#991319] shadow"
                         : "bg-[#FFF8F5] text-[#1E1B18] border-[#EEDBD2] hover:border-[#CE1F26]"
                     }`}
                   >
-                    Blok {b.blok}{" "}
+                    <span>Blok {b.blok}</span>
                     <span
                       className={`text-xs font-bold ${
                         isSelected ? "text-white/85" : "text-[#5C534B]"

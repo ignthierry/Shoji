@@ -186,27 +186,31 @@ export function KasClient({
           </div>
         </div>
 
-        {/* Tombol Ekspor PDF & Excel */}
-        <div className="mt-4 flex flex-wrap gap-2.5">
+        {/* Tombol Ekspor PDF & Excel Simetris */}
+        <div
+          className={`mt-5 grid grid-cols-1 gap-3 ${
+            canManage ? "sm:grid-cols-3" : "sm:grid-cols-2"
+          }`}
+        >
           <a
             href={`/api/cash/export?format=pdf&${exportParams}`}
-            className="min-h-[44px] px-4 rounded-xl bg-white text-[#A6141B] text-xs font-black inline-flex items-center gap-1.5 shadow"
+            className="min-h-[46px] px-4 rounded-xl bg-white text-[#A6141B] text-xs font-black inline-flex items-center justify-center gap-2 shadow"
           >
-            <FileText className="w-4 h-4" /> Unduh Laporan PDF
+            <FileText className="w-4 h-4 shrink-0" /> Unduh Laporan PDF
           </a>
           <a
             href={`/api/cash/export?format=xlsx&${exportParams}`}
-            className="min-h-[44px] px-4 rounded-xl bg-white/18 hover:bg-white/28 border border-white/35 text-white text-xs font-black inline-flex items-center gap-1.5"
+            className="min-h-[46px] px-4 rounded-xl bg-white/18 hover:bg-white/28 border border-white/35 text-white text-xs font-black inline-flex items-center justify-center gap-2"
           >
-            <FileSpreadsheet className="w-4 h-4" /> Unduh Excel (.xlsx)
+            <FileSpreadsheet className="w-4 h-4 shrink-0" /> Unduh Excel (.xlsx)
           </a>
           {canManage && (
             <button
               type="button"
               onClick={() => setShowForm((v) => !v)}
-              className="min-h-[44px] px-4 rounded-xl bg-[#1E1B18] text-white text-xs font-black inline-flex items-center gap-1.5 ml-auto"
+              className="min-h-[46px] px-4 rounded-xl bg-[#1E1B18] text-white text-xs font-black inline-flex items-center justify-center gap-2"
             >
-              <Plus className="w-4 h-4" />
+              <Plus className="w-4 h-4 shrink-0" />
               {showForm ? "Tutup Form" : "Catat Transaksi Kas"}
             </button>
           )}

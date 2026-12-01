@@ -424,21 +424,21 @@ export function IuranClient({
   );
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {/* Header + Progress Kolektibilitas */}
-      <ShojiCard watermark watermarkSize="lg" className="p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+      <ShojiCard watermark watermarkSize="lg" className="p-5 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div>
             <span className="inline-block text-xs font-extrabold uppercase tracking-wider px-3 py-1 rounded-full bg-[#FDECEC] text-[#CE1F26]">
               Iuran Bulanan RT 27
             </span>
-            <h1 className="text-2xl font-black text-[#1E1B18] mt-1">
+            <h1 className="text-2xl font-black text-[#1E1B18] mt-1.5">
               Periode {periodLabel}
             </h1>
           </div>
 
           {myStreak > 0 && (
-            <div className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-[#FFF6E5] border-2 border-[#FCD34D] text-[#92400E] font-black text-sm">
+            <div className="inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-[#FFF6E5] border-2 border-[#FCD34D] text-[#92400E] font-black text-sm">
               <Flame className="w-5 h-5 text-[#EA580C] fill-[#F97316]" />
               Streak {myStreak} Bulan!
             </div>
@@ -446,7 +446,7 @@ export function IuranClient({
         </div>
 
         {/* Visual Progress Bar Kolektibilitas RT 27 */}
-        <div className="rounded-2xl bg-[#FFF8F5] border-2 border-[#F2DFD6] p-4 space-y-2">
+        <div className="rounded-2xl bg-[#FFF8F5] border-2 border-[#F2DFD6] p-4 space-y-2.5">
           <div className="flex items-center justify-between text-xs font-extrabold">
             <span className="text-[#5C534B]">
               Partisipasi Lunas RT 27 ({summary.lunasCount} /{" "}
@@ -477,7 +477,7 @@ export function IuranClient({
       </ShojiCard>
 
       {actionBanner && (
-        <div className="rounded-2xl bg-[#ECFDF3] border-2 border-[#86EFAC] px-4 py-3 text-sm font-extrabold text-[#166534] flex items-center justify-between gap-2">
+        <div className="rounded-2xl bg-[#ECFDF3] border-2 border-[#86EFAC] px-4 py-3.5 text-sm font-extrabold text-[#166534] flex items-center justify-between gap-3">
           <span>{actionBanner}</span>
           <button type="button" onClick={() => setActionBanner(null)}>
             <X className="w-4 h-4" />
@@ -485,16 +485,16 @@ export function IuranClient({
         </div>
       )}
 
-      {/* Curves Pill Tabs */}
-      <div className="flex flex-wrap gap-2.5 py-1">
+      {/* Curves Pill Tabs Simetris */}
+      <div className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-3">
         {user.houseId && (
           <button
             type="button"
             onClick={() => setTab("saya")}
-            className={`min-h-[44px] px-4 rounded-2xl border-2 text-sm font-black whitespace-nowrap ${
+            className={`min-h-[50px] px-3.5 py-2.5 rounded-2xl border-2 text-xs sm:text-sm font-black inline-flex items-center justify-center text-center transition ${
               tab === "saya"
-                ? "bg-[#CE1F26] text-white border-[#991319]"
-                : "bg-white text-[#5C534B] border-[#EFE2D8]"
+                ? "bg-[#CE1F26] text-white border-[#991319] shadow-md"
+                : "bg-white text-[#5C534B] border-[#EFE2D8] hover:border-[#CE1F26]/40"
             }`}
           >
             Tagihan Saya ({user.houseAddress})
@@ -505,10 +505,10 @@ export function IuranClient({
             <button
               type="button"
               onClick={() => setTab("rekap")}
-              className={`min-h-[44px] px-4 rounded-2xl border-2 text-sm font-black whitespace-nowrap ${
+              className={`min-h-[50px] px-3.5 py-2.5 rounded-2xl border-2 text-xs sm:text-sm font-black inline-flex items-center justify-center text-center transition ${
                 tab === "rekap"
-                  ? "bg-[#CE1F26] text-white border-[#991319]"
-                  : "bg-white text-[#5C534B] border-[#EFE2D8]"
+                  ? "bg-[#CE1F26] text-white border-[#991319] shadow-md"
+                  : "bg-white text-[#5C534B] border-[#EFE2D8] hover:border-[#CE1F26]/40"
               }`}
             >
               Rekap Blok EA–EJ
@@ -516,13 +516,13 @@ export function IuranClient({
             <button
               type="button"
               onClick={() => setTab("verifikasi")}
-              className={`min-h-[44px] px-4 rounded-2xl border-2 text-sm font-black whitespace-nowrap inline-flex items-center gap-1.5 ${
+              className={`min-h-[50px] px-3.5 py-2.5 rounded-2xl border-2 text-xs sm:text-sm font-black inline-flex items-center justify-center gap-1.5 transition ${
                 tab === "verifikasi"
-                  ? "bg-[#CE1F26] text-white border-[#991319]"
-                  : "bg-white text-[#5C534B] border-[#EFE2D8]"
+                  ? "bg-[#CE1F26] text-white border-[#991319] shadow-md"
+                  : "bg-white text-[#5C534B] border-[#EFE2D8] hover:border-[#CE1F26]/40"
               }`}
             >
-              Verifikasi Bukti
+              <span>Verifikasi Bukti</span>
               {pendingPayments.length > 0 && (
                 <span className="px-2 py-0.5 rounded-full bg-[#FEF3C7] text-[#92400E] text-xs font-black">
                   {pendingPayments.length}
@@ -535,13 +535,14 @@ export function IuranClient({
           <button
             type="button"
             onClick={() => setTab("tarif")}
-            className={`min-h-[44px] px-4 rounded-2xl border-2 text-sm font-black whitespace-nowrap inline-flex items-center gap-1.5 ${
+            className={`min-h-[50px] px-3.5 py-2.5 rounded-2xl border-2 text-xs sm:text-sm font-black inline-flex items-center justify-center gap-1.5 transition ${
               tab === "tarif"
-                ? "bg-[#CE1F26] text-white border-[#991319]"
-                : "bg-white text-[#5C534B] border-[#EFE2D8]"
+                ? "bg-[#CE1F26] text-white border-[#991319] shadow-md"
+                : "bg-white text-[#5C534B] border-[#EFE2D8] hover:border-[#CE1F26]/40"
             }`}
           >
-            <SlidersHorizontal className="w-4 h-4" /> Master Tarif
+            <SlidersHorizontal className="w-4 h-4 shrink-0" />
+            <span>Master Tarif</span>
           </button>
         )}
       </div>
@@ -944,24 +945,25 @@ export function IuranClient({
                 </div>
 
                 {canManage && (
-                  <div className="flex gap-2.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
                     <button
                       type="button"
                       onClick={() =>
                         handleVerifyPayment(payment.id, "approved")
                       }
-                      className="flex-1 min-h-[44px] rounded-xl bg-[#16A34A] text-white text-sm font-black inline-flex items-center justify-center gap-1.5"
+                      className="sm:col-span-2 min-h-[48px] px-4 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-sm font-black inline-flex items-center justify-center gap-2"
                     >
-                      <CheckCircle2 className="w-4 h-4" /> Setujui & Masuk Kas
+                      <CheckCircle2 className="w-4 h-4 shrink-0" /> Setujui &
+                      Masuk Kas
                     </button>
                     <button
                       type="button"
                       onClick={() =>
                         handleVerifyPayment(payment.id, "rejected")
                       }
-                      className="min-h-[44px] px-4 rounded-xl bg-[#FEE2E2] text-[#991B1B] border border-[#FCA5A5] text-sm font-black inline-flex items-center gap-1"
+                      className="min-h-[48px] px-4 rounded-xl bg-[#FEE2E2] text-[#991B1B] border-2 border-[#FCA5A5] text-sm font-black inline-flex items-center justify-center gap-1.5"
                     >
-                      <AlertCircle className="w-4 h-4" /> Tolak
+                      <AlertCircle className="w-4 h-4 shrink-0" /> Tolak
                     </button>
                   </div>
                 )}
