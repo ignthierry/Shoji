@@ -13,6 +13,7 @@ import {
   ChevronDown,
   ChevronUp,
   Sparkles,
+  ArrowRight,
 } from "lucide-react";
 import { ShojiCard } from "@/components/ui/ShojiCard";
 import { ShojiMascot } from "@/components/mascot/ShojiMascot";
@@ -32,20 +33,39 @@ export default function LoginPage() {
 
   const [phone, setPhone] = useState("");
   const [pin, setPin] = useState("");
+  const [activeField, setActiveField] = useState<"phone" | "pin">("phone");
   const [showPin, setShowPin] = useState(false);
   const [showKeypad, setShowKeypad] = useState(true);
   const [showDemoList, setShowDemoList] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  // Tombol angka besar bekerja untuk Nomor HP maupun PIN sesuai kolom yang aktif
   const handleDigit = (digit: string) => {
     setError(null);
-    setPin((prev) => (prev.length < 6 ? prev + digit : prev));
+    if (activeField === "phone") {
+      setPhone((prev) => (prev.length < 15 ? prev + digit : prev));
+    } else {
+      setPin((prev) => (prev.length < 6 ? prev + digit : prev));
+    }
   };
 
   const handleBackspace = () => {
     setError(null);
-    setPin((prev) => prev.slice(0, -1));
+    if (activeField === "phone") {
+      setPhone((prev) => prev.slice(0, -1));
+    } else {
+      setPin((prev) => prev.slice(0, -1));
+    }
+  };
+
+  const handleClearActive = () => {
+    setError(null);
+    if (activeField === "phone") {
+      setPhone("");
+    } else {
+      setPin("");
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -53,10 +73,12 @@ export default function LoginPage() {
     setError(null);
 
     if (phone.replace(/\D/g, "").length < 8) {
+      setActiveField("phone");
       setError("Mohon masukkan nomor HP yang terdaftar.");
       return;
     }
     if (pin.length !== 6) {
+      setActiveField("pin");
       setError("PIN harus terdiri dari 6 angka.");
       return;
     }
@@ -137,76 +159,110 @@ export default function LoginPage() {
               pose="welcome"
               size={84}
               mood="happy"
-              message="Halo Bapak/Ibu! Masukkan Nomor HP dan 6 angka PIN untuk masuk ke RT 27."
+              message={
+                activeField === "phone"
+                  ? "Halo Bapak/Ibu! Ketuk kotak Nomor HP lalu tekan tombol angka di bawah (atau ketik langsung)."
+                  : "Sekarang masukkan 6 angka PIN Anda menggunakan tombol angka di bawah."
+              }
               className="mb-5"
             />
 
-            <form onSubmit={handleSubmit} className="space-y-5">
+            <form onSubmit={handleSubmit} className="space-y-4">
               {/* Input Nomor HP */}
-              <div>
-                <label
-                  htmlFor="phone"
-                  className="block text-sm font-extrabold text-[#1E1B18] mb-1.5"
-                >
-                  Nomor HP (WhatsApp)
-                </label>
-                <div className="relative">
-                  <Phone className="w-5 h-5 text-[#CE1F26] absolute left-4 top-1/2 -translate-y-1/2" />
-                  <input
-                    id="phone"
-                    type="tel"
-                    inputMode="tel"
-                    autoComplete="tel"
-                    placeholder="Contoh: 081100000005"
-                    value={phone}
-                    onChange={(e) => {
-                      setError(null);
-                      setPhone(e.target.value);
-                    }}
-                    className="w-full min-h-[54px] pl-12 pr-4 rounded-2xl border-2 border-[#E6D5C8] bg-[#FFFDFB] text-lg font-bold text-[#1E1B18] focus:outline-none focus:border-[#CE1F26]"
-                  />
+              <div
+                onClick={() => setActiveField("phone")}
+                className={`rounded-2xl p-3 border-2 transition cursor-pointer ${
+                  activeField === "phone"
+                    ? "border-[#CE1F26] bg-[#FFF6F5] ring-2 ring-[#CE1F26]/20"
+                    : "border-[#EFE2D8] bg-white"
+                }`}
+              >
+                <div className="flex items-center justify-between mb-1.5">
+                  <label
+                    htmlFor="phone"
+                    className="text-sm font-extrabold text-[#1E1B18] flex items-center gap-1.5"
+                  >
+                    <Phone className="w-4 h-4 text-[#CE1F26]" />
+                    1. Nomor HP (WhatsApp)
+                  </label>
+                  {activeField === "phone" && (
+                    <span className="text-[11px] font-black px-2 py-0.5 rounded-full bg-[#CE1F26] text-white">
+                      Aktif
+                    </span>
+                  )}
                 </div>
+                <input
+                  id="phone"
+                  type="tel"
+                  inputMode="numeric"
+                  autoComplete="tel"
+                  placeholder="Contoh: 081100000005"
+                  value={phone}
+                  onFocus={() => setActiveField("phone")}
+                  onChange={(e) => {
+                    setError(null);
+                    setPhone(e.target.value.replace(/[^\d+\-\s]/g, "").slice(0, 16));
+                  }}
+                  className="w-full min-h-[48px] px-3.5 rounded-xl border-2 border-[#E6D5C8] bg-white text-lg font-black tracking-wide text-[#1E1B18] focus:outline-none focus:border-[#CE1F26]"
+                />
               </div>
 
               {/* Input PIN 6 Digit */}
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
+              <div
+                onClick={() => setActiveField("pin")}
+                className={`rounded-2xl p-3 border-2 transition cursor-pointer ${
+                  activeField === "pin"
+                    ? "border-[#CE1F26] bg-[#FFF6F5] ring-2 ring-[#CE1F26]/20"
+                    : "border-[#EFE2D8] bg-white"
+                }`}
+              >
+                <div className="flex items-center justify-between mb-2">
                   <label
                     htmlFor="pin-input"
                     className="text-sm font-extrabold text-[#1E1B18] flex items-center gap-1.5"
                   >
                     <Lock className="w-4 h-4 text-[#CE1F26]" />
-                    PIN 6 Angka
+                    2. PIN 6 Angka
                   </label>
-                  <button
-                    type="button"
-                    onClick={() => setShowPin((v) => !v)}
-                    className="text-xs font-extrabold text-[#CE1F26] flex items-center gap-1 py-1 px-2 rounded-lg hover:bg-[#FDECEC]"
-                  >
-                    {showPin ? (
-                      <>
-                        <EyeOff className="w-4 h-4" /> Sembunyikan
-                      </>
-                    ) : (
-                      <>
-                        <Eye className="w-4 h-4" /> Lihat PIN
-                      </>
+                  <div className="flex items-center gap-2">
+                    {activeField === "pin" && (
+                      <span className="text-[11px] font-black px-2 py-0.5 rounded-full bg-[#CE1F26] text-white">
+                        Aktif
+                      </span>
                     )}
-                  </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setShowPin((v) => !v);
+                      }}
+                      className="text-xs font-extrabold text-[#CE1F26] flex items-center gap-1 py-1 px-2 rounded-lg hover:bg-[#FDECEC]"
+                    >
+                      {showPin ? (
+                        <>
+                          <EyeOff className="w-4 h-4" /> Sembunyikan
+                        </>
+                      ) : (
+                        <>
+                          <Eye className="w-4 h-4" /> Lihat PIN
+                        </>
+                      )}
+                    </button>
+                  </div>
                 </div>
 
                 {/* 6 Kotak Visual PIN */}
-                <div className="grid grid-cols-6 gap-2 mb-2.5">
+                <div className="grid grid-cols-6 gap-2 mb-2">
                   {[0, 1, 2, 3, 4, 5].map((idx) => {
                     const char = pin[idx];
                     const isFilled = Boolean(char);
                     return (
                       <div
                         key={idx}
-                        className={`h-13 rounded-2xl border-2 flex items-center justify-center text-xl font-black transition ${
+                        className={`h-12 rounded-xl border-2 flex items-center justify-center text-xl font-black transition ${
                           isFilled
-                            ? "border-[#CE1F26] bg-[#FFF4F2] text-[#CE1F26]"
-                            : "border-[#E6D5C8] bg-[#FFFDFB] text-[#B8A99D]"
+                            ? "border-[#CE1F26] bg-white text-[#CE1F26]"
+                            : "border-[#E6D5C8] bg-white text-[#B8A99D]"
                         }`}
                       >
                         {isFilled ? (showPin ? char : "●") : "•"}
@@ -215,57 +271,83 @@ export default function LoginPage() {
                   })}
                 </div>
 
-                {/* Input tersembunyi/opsional untuk ketik lewat keyboard HP/PC */}
+                {/* Input opsional untuk mengetik lewat keyboard fisik */}
                 <input
                   id="pin-input"
                   type={showPin ? "text" : "password"}
                   inputMode="numeric"
                   maxLength={6}
-                  placeholder="Ketik 6 angka PIN atau tekan tombol di bawah"
+                  placeholder="Ketik 6 angka PIN atau tekan tombol angka di bawah"
                   value={pin}
+                  onFocus={() => setActiveField("pin")}
                   onChange={(e) => {
                     setError(null);
                     setPin(e.target.value.replace(/\D/g, "").slice(0, 6));
                   }}
-                  className="w-full min-h-[44px] px-4 rounded-xl border border-[#EADCD2] bg-white text-sm font-bold text-[#1E1B18] focus:outline-none focus:border-[#CE1F26]"
+                  className="w-full min-h-[40px] px-3 rounded-xl border border-[#EADCD2] bg-white text-xs font-bold text-[#1E1B18] focus:outline-none focus:border-[#CE1F26]"
                 />
+              </div>
 
-                {/* Toggle Keypad Besar Ramah Lansia */}
-                <div className="mt-2 flex justify-end">
+              {/* Tombol Angka Besar Bersama (untuk Nomor HP & PIN) */}
+              <div>
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setActiveField("phone")}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-black border transition ${
+                        activeField === "phone"
+                          ? "bg-[#CE1F26] text-white border-[#991319]"
+                          : "bg-white text-[#5C534B] border-[#E6D5C8]"
+                      }`}
+                    >
+                      Isi No. HP
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveField("pin")}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-black border inline-flex items-center gap-1 transition ${
+                        activeField === "pin"
+                          ? "bg-[#CE1F26] text-white border-[#991319]"
+                          : "bg-white text-[#5C534B] border-[#E6D5C8]"
+                      }`}
+                    >
+                      Isi PIN <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+
                   <button
                     type="button"
                     onClick={() => setShowKeypad((v) => !v)}
                     className="text-xs font-bold text-[#5C534B] underline"
                   >
-                    {showKeypad
-                      ? "Sembunyikan tombol angka"
-                      : "Tampilkan tombol angka besar"}
+                    {showKeypad ? "Sembunyikan" : "Tombol Angka"}
                   </button>
                 </div>
 
                 {showKeypad && (
-                  <div className="mt-2.5 grid grid-cols-3 gap-2">
+                  <div className="grid grid-cols-3 gap-2">
                     {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((d) => (
                       <button
                         key={d}
                         type="button"
                         onClick={() => handleDigit(d)}
-                        className="min-h-[52px] rounded-2xl bg-[#FFF6F2] hover:bg-[#FDECEC] active:scale-95 border-2 border-[#F0DDD4] text-xl font-black text-[#1E1B18] transition"
+                        className="min-h-[54px] rounded-2xl bg-[#FFF6F2] hover:bg-[#FDECEC] active:scale-95 border-2 border-[#F0DDD4] text-2xl font-black text-[#1E1B18] transition"
                       >
                         {d}
                       </button>
                     ))}
                     <button
                       type="button"
-                      onClick={() => setPin("")}
-                      className="min-h-[52px] rounded-2xl bg-[#FAF3EE] border-2 border-[#EADCD2] text-xs font-extrabold text-[#5C534B]"
+                      onClick={handleClearActive}
+                      className="min-h-[54px] rounded-2xl bg-[#FAF3EE] border-2 border-[#EADCD2] text-xs font-extrabold text-[#5C534B]"
                     >
-                      Hapus Semua
+                      Hapus {activeField === "phone" ? "HP" : "PIN"}
                     </button>
                     <button
                       type="button"
                       onClick={() => handleDigit("0")}
-                      className="min-h-[52px] rounded-2xl bg-[#FFF6F2] hover:bg-[#FDECEC] active:scale-95 border-2 border-[#F0DDD4] text-xl font-black text-[#1E1B18] transition"
+                      className="min-h-[54px] rounded-2xl bg-[#FFF6F2] hover:bg-[#FDECEC] active:scale-95 border-2 border-[#F0DDD4] text-2xl font-black text-[#1E1B18] transition"
                     >
                       0
                     </button>
@@ -273,7 +355,7 @@ export default function LoginPage() {
                       type="button"
                       onClick={handleBackspace}
                       aria-label="Hapus satu angka"
-                      className="min-h-[52px] rounded-2xl bg-[#FAF3EE] hover:bg-[#FDECEC] border-2 border-[#EADCD2] flex items-center justify-center text-[#A6141B]"
+                      className="min-h-[54px] rounded-2xl bg-[#FAF3EE] hover:bg-[#FDECEC] border-2 border-[#EADCD2] flex items-center justify-center text-[#A6141B]"
                     >
                       <Delete className="w-6 h-6" />
                     </button>
