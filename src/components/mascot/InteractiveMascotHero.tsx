@@ -1,9 +1,13 @@
 "use client";
 
 import React, { useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import {
+  AnimatePresence,
+  motion,
+  useMotionValue,
+  useSpring,
+} from "framer-motion";
 import { Sparkles, Hand } from "lucide-react";
-import { ShojiCard } from "@/components/ui/ShojiCard";
 import { useElderlyMode } from "@/context/ElderlyModeContext";
 import type { MascotPose } from "./ShojiMascot";
 
@@ -28,7 +32,7 @@ const POSES: Array<{
     src: "/images/mascot/welcome.webp",
     emoji: "👋",
     tip: (name) =>
-      `Halo ${name}! Ketuk aku untuk berganti gaya, atau pilih layanan RT 27 di bawah ya!`,
+      `Halo ${name}! Ketuk kartu ini untuk berganti gaya Si Shoji, atau pilih menu layanan RT 27 di bawah.`,
   },
   {
     id: "announcement",
@@ -36,7 +40,7 @@ const POSES: Array<{
     src: "/images/mascot/announcement.webp",
     emoji: "📢",
     tip: () =>
-      "Jangan lupa cek Mading Digital & Agenda Kerja Bakti RT 27 Perumahan Shojiland!",
+      "Cek Mading Digital & Agenda Kerja Bakti RT 27 Perumahan Shojiland agar tidak ketinggalan info!",
   },
   {
     id: "mobile-patrol",
@@ -44,7 +48,7 @@ const POSES: Array<{
     src: "/images/mascot/mobile-patrol.webp",
     emoji: "🛵",
     tip: () =>
-      "Ada lampu jalan mati atau paving rusak? Laporkan di menu Pengaduan, kami siap meluncur!",
+      "Ada lampu jalan padam atau paving rusak? Laporkan di menu Pengaduan, Si Shoji siap meluncur!",
   },
   {
     id: "night-patrol",
@@ -65,11 +69,11 @@ const POSES: Array<{
 ];
 
 const BURST_PARTICLES = [
-  { id: 1, x: -46, y: -38, symbol: "✨" },
-  { id: 2, x: 48, y: -42, symbol: "🌸" },
-  { id: 3, x: -52, y: 12, symbol: "❤️" },
-  { id: 4, x: 54, y: 10, symbol: "⭐" },
-  { id: 5, x: 0, y: -56, symbol: "🎉" },
+  { id: 1, x: -70, y: -55, symbol: "✨" },
+  { id: 2, x: 75, y: -50, symbol: "🌸" },
+  { id: 3, x: -85, y: 10, symbol: "❤️" },
+  { id: 4, x: 85, y: 15, symbol: "⭐" },
+  { id: 5, x: 0, y: -75, symbol: "🎉" },
 ];
 
 export function InteractiveMascotHero({
@@ -83,197 +87,196 @@ export function InteractiveMascotHero({
   const [poseIndex, setPoseIndex] = useState(0);
   const [hasInteracted, setHasInteracted] = useState(false);
   const [burstKey, setBurstKey] = useState(0);
-  const [jumpKey, setJumpKey] = useState(0);
+
+  // Parallax halus saat kursor/sentuhan bergerak di atas kartu
+  const rawX = useMotionValue(0);
+  const rawY = useMotionValue(0);
+  const parallaxX = useSpring(rawX, { stiffness: 120, damping: 18 });
+  const parallaxY = useSpring(rawY, { stiffness: 120, damping: 18 });
 
   const activePose = POSES[poseIndex];
   const displayMessage = hasInteracted
     ? activePose.tip(userName)
     : initialMessage;
 
-  const bubbleAccent =
-    !hasInteracted && initialMood === "alert"
-      ? "border-[#E04F5F] bg-[#FFF2F2] text-[#8F1118]"
-      : "border-[#BBE5C8] bg-[#F2FBF5] text-[#14532D]";
+  const isAlert = !hasInteracted && initialMood === "alert";
 
-  const triggerBounceToPose = (nextIdx: number) => {
+  const switchToPose = (nextIdx: number) => {
     setPoseIndex(nextIdx);
     setHasInteracted(true);
-    setJumpKey((k) => k + 1);
     if (!elderlyMode) {
       setBurstKey((k) => k + 1);
     }
   };
 
-  const handleMascotTap = () => {
-    triggerBounceToPose((poseIndex + 1) % POSES.length);
+  const handleCardTap = () => {
+    switchToPose((poseIndex + 1) % POSES.length);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (elderlyMode) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const nx = (e.clientX - rect.left) / rect.width - 0.5;
+    const ny = (e.clientY - rect.top) / rect.height - 0.5;
+    rawX.set(nx * -18);
+    rawY.set(ny * -12);
+  };
+
+  const handlePointerLeave = () => {
+    rawX.set(0);
+    rawY.set(0);
   };
 
   return (
-    <ShojiCard watermark watermarkSize="lg" className="p-5 overflow-hidden">
-      {/* Awan & kelopak sakura dekoratif lembut bergerak di latar belakang */}
-      {!elderlyMode && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none select-none absolute inset-0 overflow-hidden"
+    <motion.div
+      role="button"
+      tabIndex={0}
+      aria-label="Kartu Maskot Si Shoji Interaktif, ketuk untuk ganti pose"
+      onClick={handleCardTap}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          handleCardTap();
+        }
+      }}
+      onPointerMove={handlePointerMove}
+      onPointerLeave={handlePointerLeave}
+      whileTap={elderlyMode ? undefined : { scale: 0.985 }}
+      className="relative overflow-hidden rounded-[2rem] min-h-[265px] sm:min-h-[290px] border-2 border-[#F0D5CE] shadow-[0_14px_32px_-12px_rgba(166,20,27,0.3)] cursor-pointer select-none flex flex-col justify-between bg-[#FFF4F2]"
+    >
+      {/* ======================================================
+          BACKGROUND MASKOT FULL-BLEED BERGERAK & INTERAKTIF
+         ====================================================== */}
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={activePose.id}
+          initial={elderlyMode ? false : { opacity: 0, scale: 1.14 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={elderlyMode ? undefined : { opacity: 0, scale: 1.06 }}
+          transition={{ duration: 0.38, ease: "easeOut" }}
+          style={elderlyMode ? undefined : { x: parallaxX, y: parallaxY }}
+          className="absolute -inset-4 z-0"
         >
-          <motion.span
-            animate={{ x: [0, 18, 0], y: [0, -6, 0] }}
-            transition={{ duration: 7, repeat: Infinity, ease: "easeInOut" }}
-            className="absolute top-12 left-6 text-xl opacity-35"
-          >
-            ☁️
-          </motion.span>
-          <motion.span
-            animate={{ x: [0, -14, 0], y: [0, 7, 0] }}
-            transition={{ duration: 8.5, repeat: Infinity, ease: "easeInOut" }}
-            className="absolute top-14 right-10 text-lg opacity-30"
-          >
-            🌸
-          </motion.span>
-        </div>
-      )}
-
-      {/* Baris atas: Peran & Tanggal */}
-      <div className="relative z-10 flex items-center justify-between gap-2 mb-4">
-        <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#CE1F26] bg-[#FDECEC] px-3 py-1 rounded-full">
-          <Sparkles className="w-3.5 h-3.5" />
-          {roleLabel}
-        </span>
-        <span className="text-xs font-bold text-[#5C534B]">{dateLabel}</span>
-      </div>
-
-      {/* Panggung Utama Maskot Interaktif + Balon Bicara */}
-      <div className="relative z-10 flex flex-col sm:flex-row items-center gap-4">
-        {/* Karakter Si Shoji yang memantul & bereaksi saat disentuh */}
-        <div className="relative flex flex-col items-center shrink-0">
-          {/* Partikel letupan saat maskot diketuk */}
-          <AnimatePresence>
-            {!elderlyMode && burstKey > 0 && (
-              <div
-                key={burstKey}
-                className="pointer-events-none absolute inset-0 flex items-center justify-center z-20"
-              >
-                {BURST_PARTICLES.map((p) => (
-                  <motion.span
-                    key={p.id}
-                    initial={{ opacity: 1, x: 0, y: 0, scale: 0.4 }}
-                    animate={{ opacity: 0, x: p.x, y: p.y, scale: 1.25 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.75, ease: "easeOut" }}
-                    className="absolute text-lg"
-                  >
-                    {p.symbol}
-                  </motion.span>
-                ))}
-              </div>
-            )}
-          </AnimatePresence>
-
-          <motion.button
-            type="button"
-            onClick={handleMascotTap}
-            aria-label="Ketuk Maskot Si Shoji untuk interaksi"
-            whileHover={elderlyMode ? undefined : { scale: 1.07, rotate: 2 }}
-            whileTap={elderlyMode ? undefined : { scale: 0.88, rotate: -6 }}
-            className="relative focus:outline-none group cursor-pointer"
-          >
-            <motion.div
-              key={jumpKey}
-              initial={
-                elderlyMode ? false : { y: -16, scale: 0.88, rotate: -6 }
-              }
-              animate={
-                elderlyMode
-                  ? { y: 0, scale: 1, rotate: 0 }
-                  : {
-                      y: [0, -9, 0],
-                      rotate: [-2.5, 2.5, -2.5],
-                      scale: [1, 1.03, 1],
-                    }
-              }
-              transition={
-                elderlyMode
-                  ? { duration: 0.2 }
-                  : {
-                      y: { duration: 2.6, repeat: Infinity, ease: "easeInOut" },
-                      rotate: {
-                        duration: 3.4,
-                        repeat: Infinity,
-                        ease: "easeInOut",
-                      },
-                      scale: {
-                        duration: 2.6,
-                        repeat: Infinity,
-                        ease: "easeInOut",
-                      },
-                    }
-              }
-              className="w-28 h-28 sm:w-32 sm:h-32 rounded-[1.85rem] overflow-hidden border-[3px] border-[#F5C7C2] bg-white shadow-[0_12px_24px_-10px_rgba(206,31,38,0.35)]"
-            >
-              <img
-                src={activePose.src}
-                alt={`Maskot Si Shoji - ${activePose.label}`}
-                className="w-full h-full object-cover"
-              />
-            </motion.div>
-
-            {/* Badge kecil "Ketuk!" */}
-            <span className="absolute -bottom-2 -right-2 px-2 py-0.5 rounded-full bg-[#CE1F26] text-white text-[10px] font-black shadow flex items-center gap-0.5">
-              <Hand className="w-3 h-3" /> Ketuk!
-            </span>
-          </motion.button>
-
-          {/* Bayangan lantai elastis yang mengikuti pantulan maskot */}
-          <motion.div
-            aria-hidden="true"
+          <motion.img
+            src={activePose.src}
+            alt={`Maskot Si Shoji - ${activePose.label}`}
             animate={
               elderlyMode
                 ? undefined
-                : { scaleX: [1, 0.78, 1], opacity: [0.32, 0.16, 0.32] }
+                : {
+                    scale: [1.04, 1.1, 1.04],
+                    y: [0, -8, 0],
+                    rotate: [-1.2, 1.2, -1.2],
+                  }
             }
-            transition={{ duration: 2.6, repeat: Infinity, ease: "easeInOut" }}
-            className="mt-2.5 w-20 h-2.5 rounded-full bg-[#CE1F26]/30 blur-[2px]"
+            transition={{
+              duration: 5.5,
+              repeat: Infinity,
+              ease: "easeInOut",
+            }}
+            className="w-full h-full object-cover object-center"
           />
-        </div>
+        </motion.div>
+      </AnimatePresence>
 
-        {/* Balon Sapaan + Pemilih 5 Gaya Maskot */}
-        <div className="flex-1 w-full space-y-3">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={`${poseIndex}-${hasInteracted}`}
-              initial={elderlyMode ? false : { opacity: 0, y: 6, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={elderlyMode ? undefined : { opacity: 0, y: -4 }}
-              transition={{ duration: 0.22 }}
-              className={`rounded-2xl sm:rounded-tl-sm border-2 px-4 py-3.5 text-sm font-bold leading-relaxed shadow-sm ${bubbleAccent}`}
-            >
-              {displayMessage}
-            </motion.div>
-          </AnimatePresence>
+      {/* Watermark halus logo kamon Shojiland */}
+      <img
+        src="/images/brand/shojiland-crest.png"
+        alt=""
+        aria-hidden="true"
+        className="pointer-events-none select-none absolute -right-6 top-8 w-36 h-36 opacity-[0.12] z-[1]"
+      />
 
-          {/* Tombol Pilih Gaya Maskot Si Shoji */}
-          <div className="flex flex-wrap items-center gap-1.5">
-            {POSES.map((p, idx) => {
-              const isCurrent = idx === poseIndex;
-              return (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => triggerBounceToPose(idx)}
-                  className={`min-h-[34px] px-2.5 py-1 rounded-xl text-xs font-extrabold border transition active:scale-95 inline-flex items-center gap-1 ${
-                    isCurrent
-                      ? "bg-[#CE1F26] text-white border-[#991319] shadow-sm"
-                      : "bg-[#FFF8F5] text-[#5C534B] border-[#EFE0D7] hover:border-[#CE1F26]/50"
-                  }`}
-                >
-                  <span>{p.emoji}</span>
-                  <span>{p.label}</span>
-                </button>
-              );
-            })}
+      {/* Lapisan gradasi agar teks tetap super kontras & ramah lansia */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-[2] bg-gradient-to-b from-black/35 via-black/10 to-[#1E1B18]/88"
+      />
+
+      {/* Partikel letupan interaktif saat kartu diketuk */}
+      <AnimatePresence>
+        {!elderlyMode && burstKey > 0 && (
+          <div
+            key={burstKey}
+            className="pointer-events-none absolute inset-0 flex items-center justify-center z-20"
+          >
+            {BURST_PARTICLES.map((p) => (
+              <motion.span
+                key={p.id}
+                initial={{ opacity: 1, x: 0, y: 0, scale: 0.5 }}
+                animate={{ opacity: 0, x: p.x, y: p.y, scale: 1.35 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.75, ease: "easeOut" }}
+                className="absolute text-2xl drop-shadow"
+              >
+                {p.symbol}
+              </motion.span>
+            ))}
           </div>
+        )}
+      </AnimatePresence>
+
+      {/* Baris Atas: Peran, Tanggal & Petunjuk Interaksi */}
+      <div className="relative z-10 p-4 flex items-center justify-between gap-2 flex-wrap">
+        <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-white bg-[#CE1F26]/90 backdrop-blur-md px-3 py-1.5 rounded-full shadow">
+          <Sparkles className="w-3.5 h-3.5" />
+          {roleLabel}
+        </span>
+
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-extrabold text-white bg-black/40 backdrop-blur-md px-3 py-1 rounded-full">
+            {dateLabel}
+          </span>
+          <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-black text-[#1E1B18] bg-white/90 px-2.5 py-1 rounded-full shadow-sm">
+            <Hand className="w-3 h-3 text-[#CE1F26]" /> Ketuk!
+          </span>
         </div>
       </div>
-    </ShojiCard>
+
+      {/* Baris Bawah: Balon Pesan Kontras Tinggi + 5 Tombol Pilih Pose */}
+      <div className="relative z-10 p-4 pt-12 space-y-3">
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={`${poseIndex}-${hasInteracted}`}
+            initial={elderlyMode ? false : { opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={elderlyMode ? undefined : { opacity: 0, y: -4 }}
+            transition={{ duration: 0.22 }}
+            className={`rounded-2xl border-2 px-4 py-3 text-sm font-bold leading-snug backdrop-blur-md shadow-lg ${
+              isAlert
+                ? "bg-[#991B1B]/90 border-[#FCA5A5] text-white"
+                : "bg-white/92 border-white/80 text-[#1E1B18]"
+            }`}
+          >
+            {displayMessage}
+          </motion.div>
+        </AnimatePresence>
+
+        {/* Pemilih 5 Gaya Maskot */}
+        <div
+          className="flex flex-wrap items-center gap-1.5"
+          onClick={(e) => e.stopPropagation()}
+        >
+          {POSES.map((p, idx) => {
+            const isCurrent = idx === poseIndex;
+            return (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => switchToPose(idx)}
+                className={`min-h-[36px] px-3 py-1 rounded-xl text-xs font-black border transition active:scale-95 inline-flex items-center gap-1 shadow-sm ${
+                  isCurrent
+                    ? "bg-[#CE1F26] text-white border-white/80"
+                    : "bg-white/88 backdrop-blur-sm text-[#1E1B18] border-white/60 hover:bg-white"
+                }`}
+              >
+                <span>{p.emoji}</span>
+                <span>{p.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </motion.div>
   );
 }
