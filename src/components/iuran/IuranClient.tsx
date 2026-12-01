@@ -486,7 +486,7 @@ export function IuranClient({
       )}
 
       {/* Curves Pill Tabs */}
-      <div className="flex gap-2 overflow-x-auto pb-1">
+      <div className="flex flex-wrap gap-2.5 py-1">
         {user.houseId && (
           <button
             type="button"

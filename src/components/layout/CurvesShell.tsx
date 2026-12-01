@@ -87,7 +87,7 @@ export function CurvesShell({
   }, [emergencyContacts]);
 
   return (
-    <div className="min-h-dvh flex flex-col bg-[#FFFBF7] pb-28">
+    <div className="min-h-dvh flex flex-col bg-[#FFFBF7] pb-32">
       {/* ======================================================
           CURVED TOP HEADER (Referensi Curves Mobile App Kit)
          ====================================================== */}
@@ -101,7 +101,7 @@ export function CurvesShell({
             className="pointer-events-none select-none absolute -right-8 -top-8 w-40 h-40 opacity-[0.12] brightness-0 invert"
           />
 
-          <div className="relative z-10 max-w-3xl mx-auto px-4 pt-3.5 pb-5 flex items-center justify-between gap-3">
+          <div className="relative z-10 max-w-3xl mx-auto px-5 pt-4 pb-5 flex items-center justify-between gap-3">
             <Link href="/" className="flex items-center gap-3 min-w-0">
               <div className="w-11 h-11 rounded-2xl bg-white p-1.5 shadow-md shrink-0 flex items-center justify-center">
                 <img
@@ -179,7 +179,7 @@ export function CurvesShell({
       {/* ======================================================
           KONTEN UTAMA
          ====================================================== */}
-      <main className="flex-1 w-full max-w-3xl mx-auto px-4 pt-5">
+      <main className="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 pt-6">
         {children}
       </main>
 
@@ -190,8 +190,8 @@ export function CurvesShell({
         aria-label="Navigasi Utama"
         className="fixed bottom-0 inset-x-0 z-30 pointer-events-none"
       >
-        <div className="max-w-3xl mx-auto px-3 pb-3">
-          <div className="pointer-events-auto relative bg-white/95 backdrop-blur-md border-2 border-[#F0E4DB] rounded-[2rem] curves-bottom-bar px-2 py-1.5 flex items-center justify-around">
+        <div className="max-w-3xl mx-auto px-4 pb-3.5">
+          <div className="pointer-events-auto relative bg-white/96 backdrop-blur-md border-2 border-[#F0E4DB] rounded-[2.25rem] curves-bottom-bar px-3 py-2 grid grid-cols-5 items-end gap-1.5">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const isActive =
@@ -204,7 +204,7 @@ export function CurvesShell({
                   <Link
                     key={item.href}
                     href={item.href}
-                    className="relative -mt-7 flex flex-col items-center group"
+                    className="relative -mt-8 flex flex-col items-center justify-end pb-1 group"
                   >
                     <span
                       className={`w-14 h-14 rounded-full flex items-center justify-center border-4 border-[#FFFBF7] shadow-lg transition ${
@@ -216,7 +216,7 @@ export function CurvesShell({
                       <Icon className="w-6 h-6" />
                     </span>
                     <span
-                      className={`mt-1 text-xs font-extrabold ${
+                      className={`mt-1.5 text-xs font-extrabold leading-none ${
                         isActive ? "text-[#CE1F26]" : "text-[#5C534B]"
                       }`}
                     >
@@ -230,14 +230,16 @@ export function CurvesShell({
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`min-w-[58px] min-h-[52px] px-2 py-1 rounded-2xl flex flex-col items-center justify-center gap-0.5 transition ${
+                  className={`min-h-[54px] px-1.5 py-2 rounded-2xl flex flex-col items-center justify-center gap-1 transition ${
                     isActive
                       ? "bg-[#FDECEC] text-[#CE1F26]"
                       : "text-[#5C534B] hover:bg-[#FFF5F0]"
                   }`}
                 >
                   <Icon className="w-5 h-5" strokeWidth={isActive ? 2.6 : 2.1} />
-                  <span className="text-xs font-extrabold">{item.label}</span>
+                  <span className="text-xs font-extrabold leading-none">
+                    {item.label}
+                  </span>
                 </Link>
               );
             })}

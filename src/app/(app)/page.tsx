@@ -164,7 +164,7 @@ export default async function DashboardPage() {
   ];
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {/* Kartu Hero Maskot Si Shoji Interaktif */}
       <InteractiveMascotHero
         roleLabel={ROLE_LABELS[user.role]}
@@ -246,9 +246,9 @@ export default async function DashboardPage() {
         )}
       </div>
 
-      {/* Menu Layanan Utama RT 27 (Tombol Besar Ramah Lansia) */}
-      <section aria-labelledby="menu-layanan-heading">
-        <div className="flex items-center justify-between mb-3 px-1">
+      {/* Menu Layanan Utama RT 27 (Tombol Besar Ramah Lansia dengan Ruang Lega) */}
+      <section aria-labelledby="menu-layanan-heading" className="pt-1">
+        <div className="flex items-center justify-between mb-4 px-1">
           <h2
             id="menu-layanan-heading"
             className="text-lg font-black text-[#1E1B18]"
@@ -260,38 +260,38 @@ export default async function DashboardPage() {
           </span>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {menuItems.map((item) => {
             const Icon = item.icon;
             const isActiveNow = item.stage === "Aktif";
             return (
-              <Link key={item.href} href={item.href} className="group">
+              <Link key={item.href} href={item.href} className="group block">
                 <ShojiCard
                   watermark
                   watermarkSize="sm"
-                  className="p-4 h-full flex flex-col justify-between transition group-hover:-translate-y-0.5 group-active:scale-[0.98]"
+                  className="p-5 h-full min-h-[152px] flex flex-col justify-between transition group-hover:-translate-y-0.5 group-active:scale-[0.98]"
                 >
-                  <div>
-                    <div className="flex items-start justify-between gap-2 mb-3">
-                      <div
-                        className={`w-12 h-12 rounded-2xl flex items-center justify-center ${item.accent}`}
-                      >
-                        <Icon className="w-6 h-6" />
-                      </div>
-                      <span
-                        className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full ${
-                          isActiveNow
-                            ? "bg-[#DCFCE7] text-[#166534]"
-                            : "bg-[#FAF0E8] text-[#7A6252]"
-                        }`}
-                      >
-                        {item.stage}
-                      </span>
+                  <div className="flex items-start justify-between gap-2 mb-4">
+                    <div
+                      className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${item.accent}`}
+                    >
+                      <Icon className="w-6 h-6" />
                     </div>
+                    <span
+                      className={`text-[10px] font-extrabold px-2.5 py-1 rounded-full shrink-0 ${
+                        isActiveNow
+                          ? "bg-[#DCFCE7] text-[#166534]"
+                          : "bg-[#FAF0E8] text-[#7A6252]"
+                      }`}
+                    >
+                      {item.stage}
+                    </span>
+                  </div>
+                  <div className="space-y-1">
                     <h3 className="text-base font-black text-[#1E1B18] leading-snug">
                       {item.title}
                     </h3>
-                    <p className="text-xs font-semibold text-[#5C534B] mt-0.5 leading-snug">
+                    <p className="text-xs font-semibold text-[#5C534B] leading-relaxed">
                       {item.desc}
                     </p>
                   </div>

@@ -539,7 +539,7 @@ export function WargaClient({
       </ShojiCard>
 
       {/* Tab Navigasi Curves Pill */}
-      <div className="flex gap-2 overflow-x-auto pb-1">
+      <div className="flex flex-wrap gap-2.5 py-1">
         {[
           { id: "peta", label: "Peta Blok (EA–EJ)", icon: Home },
           { id: "daftar", label: "Daftar Warga", icon: Users },
