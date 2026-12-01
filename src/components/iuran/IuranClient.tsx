@@ -423,6 +423,37 @@ export function IuranClient({
       .map((p) => ({ invoice: inv, payment: p }))
   );
 
+  const visibleTabs: Array<{
+    id: "saya" | "rekap" | "verifikasi" | "tarif";
+    label: string;
+    badge?: number;
+    icon?: "tarif";
+  }> = [
+    ...(user.houseId
+      ? [{ id: "saya" as const, label: `Tagihan ${user.houseAddress ?? "Saya"}` }]
+      : []),
+    ...(isStaff
+      ? [
+          { id: "rekap" as const, label: "Rekap Blok" },
+          {
+            id: "verifikasi" as const,
+            label: "Verifikasi",
+            badge: pendingPayments.length,
+          },
+        ]
+      : []),
+    ...(canManage
+      ? [{ id: "tarif" as const, label: "Master Tarif", icon: "tarif" as const }]
+      : []),
+  ];
+
+  const tabGridClass =
+    visibleTabs.length === 4
+      ? "grid-cols-2 sm:grid-cols-4"
+      : visibleTabs.length === 3
+      ? "grid-cols-3"
+      : "grid-cols-2";
+
   return (
     <div className="space-y-6">
       {/* Header + Progress Kolektibilitas */}
@@ -485,67 +516,36 @@ export function IuranClient({
         </div>
       )}
 
-      {/* Curves Pill Tabs Simetris */}
-      <div className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-3">
-        {user.houseId && (
-          <button
-            type="button"
-            onClick={() => setTab("saya")}
-            className={`min-h-[50px] px-3.5 py-2.5 rounded-2xl border-2 text-xs sm:text-sm font-black inline-flex items-center justify-center text-center transition ${
-              tab === "saya"
-                ? "bg-[#CE1F26] text-white border-[#991319] shadow-md"
-                : "bg-white text-[#5C534B] border-[#EFE2D8] hover:border-[#CE1F26]/40"
-            }`}
-          >
-            Tagihan Saya ({user.houseAddress})
-          </button>
-        )}
-        {isStaff && (
-          <>
-            <button
-              type="button"
-              onClick={() => setTab("rekap")}
-              className={`min-h-[50px] px-3.5 py-2.5 rounded-2xl border-2 text-xs sm:text-sm font-black inline-flex items-center justify-center text-center transition ${
-                tab === "rekap"
-                  ? "bg-[#CE1F26] text-white border-[#991319] shadow-md"
-                  : "bg-white text-[#5C534B] border-[#EFE2D8] hover:border-[#CE1F26]/40"
-              }`}
-            >
-              Rekap Blok EA–EJ
-            </button>
-            <button
-              type="button"
-              onClick={() => setTab("verifikasi")}
-              className={`min-h-[50px] px-3.5 py-2.5 rounded-2xl border-2 text-xs sm:text-sm font-black inline-flex items-center justify-center gap-1.5 transition ${
-                tab === "verifikasi"
-                  ? "bg-[#CE1F26] text-white border-[#991319] shadow-md"
-                  : "bg-white text-[#5C534B] border-[#EFE2D8] hover:border-[#CE1F26]/40"
-              }`}
-            >
-              <span>Verifikasi Bukti</span>
-              {pendingPayments.length > 0 && (
-                <span className="px-2 py-0.5 rounded-full bg-[#FEF3C7] text-[#92400E] text-xs font-black">
-                  {pendingPayments.length}
-                </span>
-              )}
-            </button>
-          </>
-        )}
-        {canManage && (
-          <button
-            type="button"
-            onClick={() => setTab("tarif")}
-            className={`min-h-[50px] px-3.5 py-2.5 rounded-2xl border-2 text-xs sm:text-sm font-black inline-flex items-center justify-center gap-1.5 transition ${
-              tab === "tarif"
-                ? "bg-[#CE1F26] text-white border-[#991319] shadow-md"
-                : "bg-white text-[#5C534B] border-[#EFE2D8] hover:border-[#CE1F26]/40"
-            }`}
-          >
-            <SlidersHorizontal className="w-4 h-4 shrink-0" />
-            <span>Master Tarif</span>
-          </button>
-        )}
-      </div>
+      {/* Curves Pill Tabs Simetris (hanya tampil jika ada > 1 tab agar tidak ada tombol ganjil) */}
+      {visibleTabs.length > 1 && (
+        <div className={`grid ${tabGridClass} gap-2.5`}>
+          {visibleTabs.map((item) => {
+            const active = tab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setTab(item.id)}
+                className={`min-h-[48px] px-3 py-2.5 rounded-2xl border-2 text-xs sm:text-sm font-black inline-flex items-center justify-center gap-1.5 text-center transition ${
+                  active
+                    ? "bg-[#CE1F26] text-white border-[#991319] shadow-md"
+                    : "bg-white text-[#5C534B] border-[#EFE2D8] hover:border-[#CE1F26]/40"
+                }`}
+              >
+                {item.icon === "tarif" && (
+                  <SlidersHorizontal className="w-4 h-4 shrink-0" />
+                )}
+                <span className="truncate">{item.label}</span>
+                {item.badge && item.badge > 0 ? (
+                  <span className="px-1.5 py-0.5 rounded-full bg-[#FEF3C7] text-[#92400E] text-[11px] font-black shrink-0">
+                    {item.badge}
+                  </span>
+                ) : null}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* ======================================================
           TAB 1: TAGIHAN SAYA (WARGA / RAMAH LANSIA)
@@ -562,10 +562,10 @@ export function IuranClient({
               />
             </ShojiCard>
           ) : (
-            <ShojiCard watermark watermarkSize="lg" className="p-5 space-y-4">
+            <ShojiCard watermark watermarkSize="lg" className="p-5 sm:p-6 space-y-5">
               <ShojiMascot
                 pose={myInvoice.status === "lunas" ? "welcome" : "guard"}
-                size={90}
+                size={76}
                 mood={
                   myInvoice.status === "lunas"
                     ? "happy"
@@ -582,12 +582,12 @@ export function IuranClient({
                 }
               />
 
-              <div className="flex items-center justify-between flex-wrap gap-2 pt-2 border-t-2 border-[#F3E8E0]">
+              <div className="flex items-center justify-between flex-wrap gap-3 pt-4 border-t-2 border-[#F3E8E0]">
                 <div>
                   <p className="text-xs font-extrabold text-[#5C534B]">
                     Total Iuran {myInvoice.fullAddress}
                   </p>
-                  <p className="text-3xl font-black text-[#1E1B18]">
+                  <p className="text-3xl font-black text-[#1E1B18] mt-0.5">
                     {formatRupiah(myInvoice.totalAmount)}
                   </p>
                 </div>
@@ -602,25 +602,29 @@ export function IuranClient({
 
               {/* Rincian Komponen */}
               {myInvoice.items.length > 0 && (
-                <div className="rounded-2xl bg-[#FFFBF7] border border-[#EFE2D8] p-3.5 space-y-1.5">
-                  <p className="text-xs font-extrabold text-[#5C534B]">
-                    Rincian Komponen:
+                <div className="rounded-2xl bg-[#FFFBF7] border-2 border-[#EFE2D8] p-4 space-y-2.5">
+                  <p className="text-xs font-extrabold uppercase tracking-wide text-[#5C534B]">
+                    Rincian Komponen
                   </p>
-                  {myInvoice.items.map((it) => (
-                    <div
-                      key={it.id}
-                      className="flex items-center justify-between text-sm font-bold text-[#1E1B18]"
-                    >
-                      <span>{it.categoryNameSnapshot}</span>
-                      <span>{formatRupiah(it.amount)}</span>
-                    </div>
-                  ))}
+                  <div className="space-y-2">
+                    {myInvoice.items.map((it) => (
+                      <div
+                        key={it.id}
+                        className="flex items-center justify-between gap-2 text-sm font-bold text-[#1E1B18]"
+                      >
+                        <span>{it.categoryNameSnapshot}</span>
+                        <span className="shrink-0">
+                          {formatRupiah(it.amount)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               )}
 
               {/* Info Rekening Kas RT 27 */}
-              <div className="rounded-2xl bg-[#FFF4F2] border-2 border-[#F5D0CE] p-4 flex items-center justify-between gap-3 flex-wrap">
-                <div>
+              <div className="rounded-2xl bg-[#FFF4F2] border-2 border-[#F5D0CE] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+                <div className="space-y-0.5">
                   <p className="text-xs font-extrabold text-[#CE1F26]">
                     Rekening Resmi Kas RT 27
                   </p>
@@ -634,7 +638,7 @@ export function IuranClient({
                 <button
                   type="button"
                   onClick={handleCopyAccount}
-                  className="min-h-[44px] px-4 rounded-xl bg-white border-2 border-[#EEDBD2] text-xs font-black text-[#CE1F26] inline-flex items-center gap-1.5"
+                  className="w-full sm:w-auto min-h-[46px] px-4 rounded-xl bg-white border-2 border-[#EEDBD2] text-xs font-black text-[#CE1F26] inline-flex items-center justify-center gap-2 shrink-0"
                 >
                   {copied ? (
                     <>
@@ -642,7 +646,7 @@ export function IuranClient({
                     </>
                   ) : (
                     <>
-                      <Copy className="w-4 h-4" /> Salin Rekening
+                      <Copy className="w-4 h-4" /> Salin Nomor Rekening
                     </>
                   )}
                 </button>
@@ -651,7 +655,7 @@ export function IuranClient({
               {/* Alasan jika sebelumnya ditolak */}
               {myInvoice.status === "ditolak" &&
                 myInvoice.payments[0]?.rejectionReason && (
-                  <div className="rounded-2xl bg-[#FFF0F0] border-2 border-[#F87171] p-3.5 text-sm font-bold text-[#991B1B]">
+                  <div className="rounded-2xl bg-[#FFF0F0] border-2 border-[#F87171] p-4 text-sm font-bold text-[#991B1B]">
                     Catatan Bendahara: {myInvoice.payments[0].rejectionReason}
                   </div>
                 )}
@@ -661,10 +665,10 @@ export function IuranClient({
                 <button
                   type="button"
                   onClick={() => setPayModalInvoice(myInvoice)}
-                  className="shoji-btn-primary w-full min-h-[56px] rounded-2xl text-base font-black inline-flex items-center justify-center gap-2"
+                  className="shoji-btn-primary w-full min-h-[56px] px-5 py-3.5 rounded-2xl text-sm sm:text-base font-black inline-flex items-center justify-center gap-2.5 text-center"
                 >
-                  <Upload className="w-5 h-5" />
-                  Saya Sudah Transfer • Upload Bukti Bayar
+                  <Upload className="w-5 h-5 shrink-0" />
+                  <span>Saya Sudah Transfer • Upload Bukti</span>
                 </button>
               )}
             </ShojiCard>
