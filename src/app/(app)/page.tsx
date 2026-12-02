@@ -26,6 +26,7 @@ import {
 import { ShojiCard } from "@/components/ui/ShojiCard";
 import { InteractiveMascotHero } from "@/components/mascot/InteractiveMascotHero";
 import { HomeInfoFeed } from "@/components/home/HomeInfoFeed";
+import { ClusterEScheduleCard } from "@/components/home/ClusterEScheduleCard";
 
 export default async function DashboardPage() {
   const user = await getSessionUser();
@@ -272,77 +273,31 @@ export default async function DashboardPage() {
         )}
       </div>
 
-      {/* Kartu Siaga Satpam & Kebersihan Cluster E Hari Ini */}
+      {/* Kartu Siaga Satpam & Kebersihan Cluster E Hari Ini (Interaktif & Bertema) */}
       {(todayPagi || todayMalam || nextCleaning) && (
-        <ShojiCard watermark watermarkSize="sm" className="p-5 space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <p className="text-xs font-extrabold uppercase tracking-wider text-[#CE1F26]">
-                Schedule Cluster E • Hari Ini
-              </p>
-              <h2 className="text-base font-black text-[#1E1B18]">
-                Satpam Siaga & Kebersihan Terdekat
-              </h2>
-            </div>
-            <Link
-              href="/keamanan"
-              className="text-xs font-extrabold text-[#CE1F26] inline-flex items-center gap-1 shrink-0"
-            >
-              Jadwal Lengkap <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-            <div className="rounded-xl bg-[#F0FDF4] border border-[#BBF7D0] p-3">
-              <p className="font-extrabold text-[#166534]">
-                ☀️ Shift Pagi (07–19)
-              </p>
-              <p className="text-sm font-black text-[#14532D] mt-0.5">
-                {todayPagi?.guardName ?? "-"}
-              </p>
-              {todayPagi && (
-                <a
-                  href={`tel:${todayPagi.phone.replace(/\D/g, "")}`}
-                  className="text-[11px] font-bold text-[#15803D] underline"
-                >
-                  {todayPagi.phone}
-                </a>
-              )}
-            </div>
-
-            <div className="rounded-xl bg-[#EFF6FF] border border-[#BFDBFE] p-3">
-              <p className="font-extrabold text-[#1E40AF]">
-                🌙 Shift Malam (19–07)
-              </p>
-              <p className="text-sm font-black text-[#1E3A8A] mt-0.5">
-                {todayMalam?.guardName ?? "-"}
-              </p>
-              {todayMalam && (
-                <a
-                  href={`tel:${todayMalam.phone.replace(/\D/g, "")}`}
-                  className="text-[11px] font-bold text-[#1D4ED8] underline"
-                >
-                  {todayMalam.phone}
-                </a>
-              )}
-            </div>
-
-            <div className="rounded-xl bg-[#FFF8F5] border border-[#EFE0D7] p-3">
-              <p className="font-extrabold text-[#CE1F26]">
-                🌿 Kebersihan Terdekat
-              </p>
-              <p className="text-sm font-black text-[#1E1B18] mt-0.5 truncate">
-                {nextCleaning?.areaLabel ?? "-"}
-              </p>
-              {nextCleaning && (
-                <p className="text-[11px] font-bold text-[#5C534B]">
-                  {formatTanggalID(nextCleaning.scheduleDate)} •{" "}
-                  {nextCleaning.officerName}
-                </p>
-              )}
-            </div>
-          </div>
-        </ShojiCard>
+        <ClusterEScheduleCard
+          todayPagi={
+            todayPagi
+              ? { guardName: todayPagi.guardName, phone: todayPagi.phone }
+              : null
+          }
+          todayMalam={
+            todayMalam
+              ? { guardName: todayMalam.guardName, phone: todayMalam.phone }
+              : null
+          }
+          nextCleaning={
+            nextCleaning
+              ? {
+                  areaLabel: nextCleaning.areaLabel,
+                  officerName: nextCleaning.officerName,
+                  dateLabel: formatTanggalID(nextCleaning.scheduleDate),
+                  notes: nextCleaning.notes,
+                }
+              : null
+          }
+          isNightNow={now.getHours() >= 19 || now.getHours() < 7}
+        />
       )}
 
       {/* Menu Layanan Utama RT 27 (Tombol Besar Ramah Lansia dengan Ruang Lega) */}
