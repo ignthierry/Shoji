@@ -92,10 +92,11 @@ export async function GET(request: Request) {
     sheet.addRow([]);
     const headerRow = sheet.addRow([
       "Tanggal",
-      "Jenis",
       "Kategori",
       "Keterangan",
-      "Nominal (Rp)",
+      "Debet / Masuk (Rp)",
+      "Kredit / Keluar (Rp)",
+      "Saldo Berjalan (Rp)",
       "Dicatat Oleh",
     ]);
     headerRow.eachCell((cell) => {
@@ -108,34 +109,46 @@ export async function GET(request: Request) {
       cell.alignment = { vertical: "middle", horizontal: "center" };
     });
 
+    let running = 0;
     for (const e of entries) {
+      const isDebet = e.type === "pemasukan";
+      running += isDebet ? e.amount : -e.amount;
       const row = sheet.addRow([
         new Date(e.transactionDate).toLocaleDateString("id-ID"),
-        e.type === "pemasukan" ? "Pemasukan" : "Pengeluaran",
         e.category,
         e.description,
-        e.type === "pemasukan" ? e.amount : -e.amount,
+        isDebet ? e.amount : 0,
+        !isDebet ? e.amount : 0,
+        running,
         e.createdBy.fullName,
       ]);
+      row.getCell(4).numFmt = "#,##0";
       row.getCell(5).numFmt = "#,##0";
+      row.getCell(6).numFmt = "#,##0";
     }
 
     sheet.addRow([]);
-    const rIn = sheet.addRow(["", "", "", "TOTAL PEMASUKAN", totalIncome, ""]);
-    const rOut = sheet.addRow(["", "", "", "TOTAL PENGELUARAN", totalExpense, ""]);
-    const rBal = sheet.addRow(["", "", "", "SALDO BERSIH PERIODE", netBalance, ""]);
-    [rIn, rOut, rBal].forEach((r) => {
-      r.getCell(4).font = { bold: true };
-      r.getCell(5).font = { bold: true };
-      r.getCell(5).numFmt = "#,##0";
+    const rTotal = sheet.addRow([
+      "",
+      "",
+      "TOTAL & SALDO AKHIR",
+      totalIncome,
+      totalExpense,
+      netBalance,
+      "",
+    ]);
+    [3, 4, 5, 6].forEach((idx) => {
+      rTotal.getCell(idx).font = { bold: true };
+      if (idx >= 4) rTotal.getCell(idx).numFmt = "#,##0";
     });
 
     sheet.columns = [
       { width: 14 },
-      { width: 14 },
       { width: 22 },
-      { width: 44 },
-      { width: 18 },
+      { width: 42 },
+      { width: 20 },
+      { width: 20 },
+      { width: 20 },
       { width: 24 },
     ];
 

@@ -10,10 +10,10 @@ export default async function KasPage() {
 
   const canManage = canManageDues(user.role);
 
-  const [entries, inAgg, outAgg] = await Promise.all([
+  const [entriesAsc, inAgg, outAgg] = await Promise.all([
     prisma.cashLedger.findMany({
-      orderBy: [{ transactionDate: "desc" }, { id: "desc" }],
-      take: 100,
+      orderBy: [{ transactionDate: "asc" }, { id: "asc" }],
+      take: 200,
       include: { createdBy: { select: { fullName: true } } },
     }),
     prisma.cashLedger.aggregate({
@@ -25,6 +25,25 @@ export default async function KasPage() {
       _sum: { amount: true },
     }),
   ]);
+
+  let running = 0;
+  const entriesWithRunning = entriesAsc
+    .map((e) => {
+      running += e.type === "pemasukan" ? e.amount : -e.amount;
+      return {
+        id: e.id,
+        transactionDate: e.transactionDate.toISOString(),
+        type: e.type,
+        category: e.category,
+        description: e.description,
+        amount: e.amount,
+        runningBalance: running,
+        receiptImageUrl: e.receiptImageUrl,
+        isAutoFromDues: e.referencePaymentId !== null,
+        createdByName: e.createdBy.fullName,
+      };
+    })
+    .reverse();
 
   const overallIncome = inAgg._sum.amount ?? 0;
   const overallExpense = outAgg._sum.amount ?? 0;
@@ -41,16 +60,7 @@ export default async function KasPage() {
         periodExpense: overallExpense,
         periodNet: overallBalance,
       }}
-      initialEntries={entries.map((e) => ({
-        id: e.id,
-        transactionDate: e.transactionDate.toISOString(),
-        type: e.type,
-        category: e.category,
-        description: e.description,
-        amount: e.amount,
-        receiptImageUrl: e.receiptImageUrl,
-        createdByName: e.createdBy.fullName,
-      }))}
+      initialEntries={entriesWithRunning}
     />
   );
 }

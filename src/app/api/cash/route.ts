@@ -14,9 +14,13 @@ const createCashSchema = z.object({
   receiptImageUrl: z.string().max(255).nullable().optional(),
 });
 
+const patchCashSchema = createCashSchema.extend({
+  id: z.number().int().positive(),
+});
+
 /**
  * GET /api/cash
- * Laporan kas RT 27 transparan (bisa dibaca seluruh warga dan pengurus).
+ * Laporan kas RT 27 transparan lengkap dengan kolom Debet, Kredit, dan Saldo Berjalan.
  */
 export async function GET(request: Request) {
   const session = await getSessionUser();
@@ -51,12 +55,12 @@ export async function GET(request: Request) {
     where.type = typeParam as CashType;
   }
 
-  const [entries, totalAllIn, totalAllOut, filteredIn, filteredOut] =
+  const [entriesAsc, totalAllIn, totalAllOut, filteredIn, filteredOut] =
     await Promise.all([
       prisma.cashLedger.findMany({
         where,
-        orderBy: [{ transactionDate: "desc" }, { id: "desc" }],
-        take: 150,
+        orderBy: [{ transactionDate: "asc" }, { id: "asc" }],
+        take: 200,
         include: {
           createdBy: { select: { fullName: true } },
         },
@@ -79,6 +83,27 @@ export async function GET(request: Request) {
       }),
     ]);
 
+  // Hitung saldo berjalan secara kronologis (Debet menambah, Kredit mengurangi)
+  let running = 0;
+  const withRunning = entriesAsc.map((e) => {
+    running += e.type === "pemasukan" ? e.amount : -e.amount;
+    return {
+      id: e.id,
+      transactionDate: e.transactionDate.toISOString(),
+      type: e.type,
+      category: e.category,
+      description: e.description,
+      amount: e.amount,
+      runningBalance: running,
+      receiptImageUrl: e.receiptImageUrl,
+      isAutoFromDues: e.referencePaymentId !== null,
+      createdByName: e.createdBy.fullName,
+    };
+  });
+
+  // Tampilkan terbaru di atas namun dengan nilai saldo berjalan yang tetap akurat
+  const entriesDesc = [...withRunning].reverse();
+
   const overallBalance =
     (totalAllIn._sum.amount ?? 0) - (totalAllOut._sum.amount ?? 0);
   const periodIncome = filteredIn._sum.amount ?? 0;
@@ -93,23 +118,11 @@ export async function GET(request: Request) {
       periodExpense,
       periodNet: periodIncome - periodExpense,
     },
-    entries: entries.map((e) => ({
-      id: e.id,
-      transactionDate: e.transactionDate.toISOString(),
-      type: e.type,
-      category: e.category,
-      description: e.description,
-      amount: e.amount,
-      receiptImageUrl: e.receiptImageUrl,
-      createdByName: e.createdBy.fullName,
-    })),
+    entries: entriesDesc,
   });
 }
 
-/**
- * POST /api/cash
- * Bendahara / Ketua RT mencatat pemasukan lain atau pengeluaran RT beserta foto nota.
- */
+/** POST /api/cash — Bendahara / Ketua RT mencatat Debet (Masuk) atau Kredit (Biaya) */
 export async function POST(request: Request) {
   const session = await getSessionUser();
   if (!session || !canManageDues(session.role)) {
@@ -146,29 +159,15 @@ export async function POST(request: Request) {
       userId: session.id,
       action:
         parsed.data.type === "pemasukan"
-          ? "CREATE_CASH_INCOME"
-          : "CREATE_CASH_EXPENSE",
+          ? "CREATE_CASH_DEBET"
+          : "CREATE_CASH_KREDIT",
       entityType: "cash_ledger",
       entityId: created.id,
       metadata: { category: created.category, amount: created.amount },
       request,
     });
 
-    return NextResponse.json(
-      {
-        entry: {
-          id: created.id,
-          transactionDate: created.transactionDate.toISOString(),
-          type: created.type,
-          category: created.category,
-          description: created.description,
-          amount: created.amount,
-          receiptImageUrl: created.receiptImageUrl,
-          createdByName: created.createdBy.fullName,
-        },
-      },
-      { status: 201 }
-    );
+    return NextResponse.json({ entry: created }, { status: 201 });
   } catch (error) {
     console.error("[API /cash POST] Error:", error);
     return NextResponse.json(
@@ -176,4 +175,114 @@ export async function POST(request: Request) {
       { status: 500 }
     );
   }
+}
+
+/** PATCH /api/cash — Edit transaksi kas bila Bendahara salah ketik */
+export async function PATCH(request: Request) {
+  const session = await getSessionUser();
+  if (!session || !canManageDues(session.role)) {
+    return NextResponse.json(
+      { error: "Hanya Bendahara atau Ketua RT yang dapat mengubah transaksi kas." },
+      { status: 403 }
+    );
+  }
+
+  try {
+    const body = await request.json();
+    const parsed = patchCashSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message ?? "Data perubahan tidak valid." },
+        { status: 400 }
+      );
+    }
+
+    const existing = await prisma.cashLedger.findUnique({
+      where: { id: parsed.data.id },
+    });
+    if (!existing) {
+      return NextResponse.json(
+        { error: "Transaksi kas tidak ditemukan." },
+        { status: 404 }
+      );
+    }
+
+    const updated = await prisma.cashLedger.update({
+      where: { id: parsed.data.id },
+      data: {
+        transactionDate: new Date(parsed.data.transactionDate),
+        type: parsed.data.type,
+        category: parsed.data.category.trim(),
+        description: parsed.data.description.trim(),
+        amount: parsed.data.amount,
+        receiptImageUrl:
+          parsed.data.receiptImageUrl !== undefined
+            ? parsed.data.receiptImageUrl
+            : existing.receiptImageUrl,
+      },
+    });
+
+    await recordAuditLog({
+      userId: session.id,
+      action: "UPDATE_CASH_ENTRY",
+      entityType: "cash_ledger",
+      entityId: updated.id,
+      metadata: {
+        oldAmount: existing.amount,
+        newAmount: updated.amount,
+        category: updated.category,
+      },
+      request,
+    });
+
+    return NextResponse.json({ entry: updated });
+  } catch (error) {
+    console.error("[API /cash PATCH] Error:", error);
+    return NextResponse.json(
+      { error: "Gagal memperbarui transaksi kas." },
+      { status: 500 }
+    );
+  }
+}
+
+/** DELETE /api/cash?id=123 — Hapus transaksi kas yang salah input */
+export async function DELETE(request: Request) {
+  const session = await getSessionUser();
+  if (!session || !canManageDues(session.role)) {
+    return NextResponse.json(
+      { error: "Hanya Bendahara atau Ketua RT yang dapat menghapus transaksi kas." },
+      { status: 403 }
+    );
+  }
+
+  const { searchParams } = new URL(request.url);
+  const id = Number(searchParams.get("id"));
+  if (!Number.isInteger(id) || id <= 0) {
+    return NextResponse.json({ error: "ID transaksi tidak valid." }, { status: 400 });
+  }
+
+  const existing = await prisma.cashLedger.findUnique({ where: { id } });
+  if (!existing) {
+    return NextResponse.json(
+      { error: "Transaksi kas tidak ditemukan." },
+      { status: 404 }
+    );
+  }
+
+  await prisma.cashLedger.delete({ where: { id } });
+
+  await recordAuditLog({
+    userId: session.id,
+    action: "DELETE_CASH_ENTRY",
+    entityType: "cash_ledger",
+    entityId: id,
+    metadata: {
+      description: existing.description,
+      amount: existing.amount,
+      type: existing.type,
+    },
+    request,
+  });
+
+  return NextResponse.json({ success: true });
 }
