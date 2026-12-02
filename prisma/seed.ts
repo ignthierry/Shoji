@@ -159,30 +159,22 @@ async function main() {
     });
   }
 
-  // 2. Kategori Iuran Bulanan
+  // 2. Kategori Iuran Bulanan RT 27 (Rp 15.000 / bulan / KK)
   const categorySeeds = [
     {
-      name: "Keamanan & Satpam",
-      amountNormal: 50000,
-      amountKontrak: 50000,
-      amountKos: 35000,
-      amountKosong: 25000,
-    },
-    {
-      name: "Kebersihan & Sampah",
-      amountNormal: 25000,
-      amountKontrak: 25000,
-      amountKos: 20000,
-      amountKosong: 10000,
-    },
-    {
-      name: "Kas Sosial & RT",
+      name: "Iuran Kas RT 27 (per KK)",
       amountNormal: 15000,
       amountKontrak: 15000,
-      amountKos: 10000,
-      amountKosong: 5000,
+      amountKos: 15000,
+      amountKosong: 0,
     },
   ];
+
+  // Nonaktifkan kategori lama jika ada agar total iuran tepat Rp 15.000/KK
+  await prisma.duesCategory.updateMany({
+    where: { name: { not: "Iuran Kas RT 27 (per KK)" } },
+    data: { isActive: false },
+  });
 
   const categories: Array<{
     id: number;
@@ -196,9 +188,16 @@ async function main() {
     const existing = await prisma.duesCategory.findFirst({
       where: { name: item.name },
     });
-    categories.push(
-      existing ?? (await prisma.duesCategory.create({ data: item }))
-    );
+    if (existing) {
+      categories.push(
+        await prisma.duesCategory.update({
+          where: { id: existing.id },
+          data: { ...item, isActive: true },
+        })
+      );
+    } else {
+      categories.push(await prisma.duesCategory.create({ data: item }));
+    }
   }
 
   // Bersihkan blok lama di luar EA-EJ (misal contoh awal EK-05) agar peta blok tepat EA-EJ
