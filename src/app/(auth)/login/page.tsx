@@ -3,7 +3,7 @@
 import React, { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   Phone,
   Lock,
@@ -15,8 +15,20 @@ import {
   Sparkles,
 } from "lucide-react";
 import { ShojiCard } from "@/components/ui/ShojiCard";
-import { ShojiMascot } from "@/components/mascot/ShojiMascot";
 import { useElderlyMode } from "@/context/ElderlyModeContext";
+
+const LOGIN_GREETINGS = [
+  "Halo Bapak/Ibu! Masukkan Nomor HP terdaftar dan PIN 6 angka Anda untuk masuk.",
+  "Selamat datang kembali di RT 27 / RW 06 Perumahan Shojiland! Si Shoji siap membantu.",
+  "Cek iuran, kas transparan, dan ajukan surat pengantar kini cukup dari HP Anda!",
+];
+
+const WAVE_BURST = [
+  { id: 1, x: -58, y: -42, symbol: "✨" },
+  { id: 2, x: 60, y: -38, symbol: "🌸" },
+  { id: 3, x: -66, y: 12, symbol: "❤️" },
+  { id: 4, x: 64, y: 14, symbol: "⭐" },
+];
 
 const DEMO_ACCOUNTS = [
   { label: "Warga (Blok EJ No 02)", phone: "081100000005", pin: "123456" },
@@ -36,8 +48,17 @@ export default function LoginPage() {
   const pinInputRef = useRef<HTMLInputElement | null>(null);
   const [showPin, setShowPin] = useState(false);
   const [showDemoList, setShowDemoList] = useState(false);
+  const [greetingIdx, setGreetingIdx] = useState(0);
+  const [burstKey, setBurstKey] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  const handleMascotTap = () => {
+    setGreetingIdx((i) => (i + 1) % LOGIN_GREETINGS.length);
+    if (!elderlyMode) {
+      setBurstKey((k) => k + 1);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -125,13 +146,138 @@ export default function LoginPage() {
           animate={{ opacity: 1, y: 0 }}
         >
           <ShojiCard watermark watermarkSize="lg" className="p-6">
-            <ShojiMascot
-              pose="welcome"
-              size={84}
-              mood="happy"
-              message="Halo Bapak/Ibu! Masukkan Nomor HP terdaftar dan PIN 6 angka Anda untuk masuk."
-              className="mb-5"
-            />
+            {/* Karakter 3D Si Shoji Utuh di Tengah dengan Animasi Menyapa */}
+            <div className="flex flex-col items-center text-center mb-5">
+              <div
+                onClick={handleMascotTap}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    handleMascotTap();
+                  }
+                }}
+                aria-label="Ketuk Maskot Si Shoji untuk menyapa"
+                className="relative w-full flex flex-col items-center justify-center pt-2 pb-1 cursor-pointer select-none [perspective:900px]"
+              >
+                {/* Aura cahaya hangat di belakang karakter 3D */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-4 w-44 h-44 rounded-full bg-gradient-to-b from-[#FFE6DE] via-[#FFF4EE] to-transparent blur-xl opacity-90"
+                />
+
+                {/* Partikel ceria saat karakter diketuk */}
+                <AnimatePresence>
+                  {burstKey > 0 &&
+                    !elderlyMode &&
+                    WAVE_BURST.map((p) => (
+                      <motion.span
+                        key={`${burstKey}-${p.id}`}
+                        initial={{ opacity: 1, x: 0, y: 0, scale: 0.5 }}
+                        animate={{
+                          opacity: 0,
+                          x: p.x,
+                          y: p.y,
+                          scale: 1.25,
+                        }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.75, ease: "easeOut" }}
+                        className="pointer-events-none absolute top-1/2 left-1/2 z-20 text-lg"
+                      >
+                        {p.symbol}
+                      </motion.span>
+                    ))}
+                </AnimatePresence>
+
+                {/* Badge Sapaan Melambai di Kanan Atas Karakter */}
+                <motion.div
+                  animate={
+                    elderlyMode
+                      ? undefined
+                      : {
+                          rotate: [0, 8, -5, 8, 0],
+                          y: [0, -3, 0],
+                        }
+                  }
+                  transition={{
+                    duration: 2.6,
+                    repeat: Infinity,
+                    ease: "easeInOut",
+                  }}
+                  className="absolute right-4 sm:right-8 top-1 z-20 px-3 py-1 rounded-full bg-white border-2 border-[#F5D5D0] shadow-md text-xs font-black text-[#CE1F26] flex items-center gap-1"
+                >
+                  <span aria-hidden="true">👋</span> Halo Warga!
+                </motion.div>
+
+                {/* Karakter Maskot 3D Utuh Bergerak Menyapa */}
+                <motion.div
+                  animate={
+                    elderlyMode
+                      ? undefined
+                      : {
+                          y: [0, -9, 0, -5, 0],
+                          rotate: [-2, 2.5, -1.5, 2, -2],
+                          rotateY: [-7, 7, -7],
+                          scale: [1, 1.025, 1],
+                        }
+                  }
+                  transition={{
+                    duration: 4.2,
+                    repeat: Infinity,
+                    ease: "easeInOut",
+                  }}
+                  whileHover={elderlyMode ? undefined : { scale: 1.05 }}
+                  whileTap={elderlyMode ? undefined : { scale: 0.94, y: -12 }}
+                  className="relative z-10 w-48 h-48 sm:w-52 sm:h-52 flex items-center justify-center"
+                >
+                  <img
+                    src="/images/mascot/welcome.webp"
+                    alt="Maskot 3D Si Shoji menyapa warga RT 27 Perumahan Shojiland"
+                    className="w-full h-full object-contain rounded-[2rem] drop-shadow-[0_16px_18px_rgba(166,20,27,0.18)]"
+                  />
+                </motion.div>
+
+                {/* Bayangan lantai dinamis di bawah kaki maskot */}
+                <motion.div
+                  aria-hidden="true"
+                  animate={
+                    elderlyMode
+                      ? undefined
+                      : {
+                          scaleX: [1, 0.82, 1, 0.88, 1],
+                          opacity: [0.32, 0.18, 0.32, 0.22, 0.32],
+                        }
+                  }
+                  transition={{
+                    duration: 4.2,
+                    repeat: Infinity,
+                    ease: "easeInOut",
+                  }}
+                  className="w-32 h-3.5 rounded-full bg-[#7A3E36] blur-[5px] -mt-2"
+                />
+              </div>
+
+              {/* Balon Sapaan Terpusat di Bawah Maskot */}
+              <div className="relative mt-3 w-full rounded-2xl border-2 border-[#BBE5C8] bg-[#F2FBF5] px-4 py-3 shadow-sm">
+                <div
+                  aria-hidden="true"
+                  className="w-3 h-3 bg-[#F2FBF5] border-t-2 border-l-2 border-[#BBE5C8] rotate-45 absolute -top-[7px] left-1/2 -translate-x-1/2"
+                />
+                <AnimatePresence mode="wait">
+                  <motion.p
+                    key={greetingIdx}
+                    initial={elderlyMode ? false : { opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={elderlyMode ? undefined : { opacity: 0, y: -4 }}
+                    transition={{ duration: 0.2 }}
+                    className="text-sm font-bold text-[#14532D] leading-snug"
+                  >
+                    {LOGIN_GREETINGS[greetingIdx]}
+                  </motion.p>
+                </AnimatePresence>
+              </div>
+            </div>
 
             <form onSubmit={handleSubmit} className="space-y-4">
               {/* Input Nomor HP */}
