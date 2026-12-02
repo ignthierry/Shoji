@@ -364,8 +364,8 @@ export default async function DashboardPage() {
         )}
       </div>
 
-      {/* Pusat Notifikasi Ketua RT 27 / Admin RW 06 ATAU Jadwal Satpam Cluster E untuk Warga */}
-      {isRtRw ? (
+      {/* Pusat Notifikasi Ketua RT 27 / Admin RW 06 */}
+      {isRtRw && (
         <AdminNotificationDashboard
           role={user.role as "ketua_rt" | "admin_rw"}
           pendingUsersCount={pendingUsersCount}
@@ -388,32 +388,6 @@ export default async function DashboardPage() {
           pendingPaymentsCount={pendingPaymentsCount}
           newComplaintsCount={newComplaintsCount}
         />
-      ) : (
-        (todayPagi || todayMalam || nextCleaning) && (
-          <ClusterEScheduleCard
-            todayPagi={
-              todayPagi
-                ? { guardName: todayPagi.guardName, phone: todayPagi.phone }
-                : null
-            }
-            todayMalam={
-              todayMalam
-                ? { guardName: todayMalam.guardName, phone: todayMalam.phone }
-                : null
-            }
-            nextCleaning={
-              nextCleaning
-                ? {
-                    areaLabel: nextCleaning.areaLabel,
-                    officerName: nextCleaning.officerName,
-                    dateLabel: formatTanggalID(nextCleaning.scheduleDate),
-                    notes: nextCleaning.notes,
-                  }
-                : null
-            }
-            isNightNow={now.getHours() >= 19 || now.getHours() < 7}
-          />
-        )
       )}
 
       {/* Menu Layanan Utama RT 27 (Tombol Besar Ramah Lansia dengan Ruang Lega) */}
@@ -488,6 +462,33 @@ export default async function DashboardPage() {
           createdAt: info.createdAt.toISOString(),
         }))}
       />
+
+      {/* Jadwal Satpam & Kebersihan Cluster E (Paling Bawah agar Dashboard Tetap Bersih) */}
+      {!isRtRw && (todayPagi || todayMalam || nextCleaning) && (
+        <ClusterEScheduleCard
+          todayPagi={
+            todayPagi
+              ? { guardName: todayPagi.guardName, phone: todayPagi.phone }
+              : null
+          }
+          todayMalam={
+            todayMalam
+              ? { guardName: todayMalam.guardName, phone: todayMalam.phone }
+              : null
+          }
+          nextCleaning={
+            nextCleaning
+              ? {
+                  areaLabel: nextCleaning.areaLabel,
+                  officerName: nextCleaning.officerName,
+                  dateLabel: formatTanggalID(nextCleaning.scheduleDate),
+                  notes: nextCleaning.notes,
+                }
+              : null
+          }
+          isNightNow={now.getHours() >= 19 || now.getHours() < 7}
+        />
+      )}
     </div>
   );
 }
