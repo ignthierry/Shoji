@@ -10,10 +10,17 @@ const verifySchema = z.object({
   rejectionReason: z.string().max(300).optional(),
 });
 
+function extractBatchTag(notes: string | null): string | null {
+  if (!notes) return null;
+  const match = notes.match(/\[BATCH:[^\]]+\]/);
+  return match ? match[0] : null;
+}
+
 /**
  * POST /api/dues/payments/[id]/verify
  * Bendahara / Ketua RT menyetujui atau menolak bukti transfer warga.
- * Jika disetujui: tagihan LUNAS + otomatis tercatat ke Buku Kas RT 27!
+ * Jika pembayaran berupa paket multi-bulan ([BATCH:...]), seluruh bulan dalam paket
+ * langsung diverifikasi bersamaan dan dicatat sebagai 1 pemasukan rapi di Buku Kas!
  */
 export async function POST(
   request: Request,
@@ -61,30 +68,54 @@ export async function POST(
       );
     }
 
+    // Cari semua pembayaran dalam paket batch yang sama (jika bayar sekaligus beberapa bulan)
+    const batchTag = extractBatchTag(payment.notes);
+    const batchPayments = batchTag
+      ? await prisma.duesPayment.findMany({
+          where: {
+            verificationStatus: "pending",
+            notes: { startsWith: batchTag },
+            invoice: { houseId: payment.invoice.houseId },
+          },
+          include: { invoice: { include: { house: true } } },
+          orderBy: [
+            { invoice: { periodYear: "asc" } },
+            { invoice: { periodMonth: "asc" } },
+          ],
+        })
+      : [payment];
+
     const now = new Date();
-    const periodText = `${getNamaBulanID(payment.invoice.periodMonth)} ${payment.invoice.periodYear}`;
+    const firstInv = batchPayments[0].invoice;
+    const lastInv = batchPayments[batchPayments.length - 1].invoice;
+    const totalAmount = batchPayments.reduce((sum, p) => sum + p.amountPaid, 0);
+    const periodText =
+      batchPayments.length === 1
+        ? `${getNamaBulanID(firstInv.periodMonth)} ${firstInv.periodYear}`
+        : `${batchPayments.length} Bulan (${getNamaBulanID(firstInv.periodMonth)} ${firstInv.periodYear} – ${getNamaBulanID(lastInv.periodMonth)} ${lastInv.periodYear})`;
 
     if (parsed.data.decision === "approved") {
-      const isOnTime = payment.createdAt <= payment.invoice.dueDate;
-
       await prisma.$transaction(async (tx) => {
-        await tx.duesPayment.update({
-          where: { id: payment.id },
-          data: {
-            verificationStatus: "approved",
-            verifiedById: session.id,
-            verifiedAt: now,
-          },
-        });
+        for (const bp of batchPayments) {
+          const isOnTime = bp.createdAt <= bp.invoice.dueDate;
+          await tx.duesPayment.update({
+            where: { id: bp.id },
+            data: {
+              verificationStatus: "approved",
+              verifiedById: session.id,
+              verifiedAt: now,
+            },
+          });
 
-        await tx.duesInvoice.update({
-          where: { id: payment.invoiceId },
-          data: {
-            status: "lunas",
-            paidAt: now,
-            isOnTime,
-          },
-        });
+          await tx.duesInvoice.update({
+            where: { id: bp.invoiceId },
+            data: {
+              status: "lunas",
+              paidAt: now,
+              isOnTime,
+            },
+          });
+        }
 
         await tx.cashLedger.create({
           data: {
@@ -92,7 +123,7 @@ export async function POST(
             type: "pemasukan",
             category: "Iuran Bulanan",
             description: `Iuran ${periodText} — ${payment.invoice.house.fullAddress} (${payment.paymentMethod.toUpperCase()})`,
-            amount: payment.amountPaid,
+            amount: totalAmount,
             receiptImageUrl: payment.proofImageUrl,
             referencePaymentId: payment.id,
             createdById: session.id,
@@ -117,14 +148,15 @@ export async function POST(
         entityId: payment.id,
         metadata: {
           houseAddress: payment.invoice.house.fullAddress,
-          amount: payment.amountPaid,
+          monthsCount: batchPayments.length,
+          amount: totalAmount,
         },
         request,
       });
 
       return NextResponse.json({
         success: true,
-        message: "Pembayaran disetujui! Tagihan LUNAS & otomatis masuk Buku Kas.",
+        message: `Pembayaran ${periodText} disetujui! Tagihan LUNAS & otomatis masuk Buku Kas.`,
       });
     } else {
       const reason =
@@ -132,20 +164,22 @@ export async function POST(
         "Bukti transfer kurang jelas / belum masuk mutasi rekening.";
 
       await prisma.$transaction(async (tx) => {
-        await tx.duesPayment.update({
-          where: { id: payment.id },
-          data: {
-            verificationStatus: "rejected",
-            verifiedById: session.id,
-            verifiedAt: now,
-            rejectionReason: reason,
-          },
-        });
+        for (const bp of batchPayments) {
+          await tx.duesPayment.update({
+            where: { id: bp.id },
+            data: {
+              verificationStatus: "rejected",
+              verifiedById: session.id,
+              verifiedAt: now,
+              rejectionReason: reason,
+            },
+          });
 
-        await tx.duesInvoice.update({
-          where: { id: payment.invoiceId },
-          data: { status: "ditolak" },
-        });
+          await tx.duesInvoice.update({
+            where: { id: bp.invoiceId },
+            data: { status: "ditolak" },
+          });
+        }
 
         await tx.notification.create({
           data: {
@@ -163,7 +197,7 @@ export async function POST(
         action: "REJECT_DUES_PAYMENT",
         entityType: "dues_payment",
         entityId: payment.id,
-        metadata: { reason },
+        metadata: { reason, monthsCount: batchPayments.length },
         request,
       });
 

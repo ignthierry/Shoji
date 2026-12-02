@@ -160,11 +160,12 @@ export function IuranClient({
   // Salin nomor rekening
   const [copied, setCopied] = useState(false);
 
-  // Modal upload bukti bayar warga
+  // Modal upload bukti bayar warga (mendukung bayar 1, 3, 6, 12, atau bebas N bulan)
   const [payModalInvoice, setPayModalInvoice] = useState<DuesInvoiceRow | null>(
     null
   );
   const [payMethod, setPayMethod] = useState<"transfer" | "qris">("transfer");
+  const [payMonthsCount, setPayMonthsCount] = useState<number>(1);
   const [proofFile, setProofFile] = useState<File | null>(null);
   const [proofPreview, setProofPreview] = useState<string | null>(null);
   const [payNotes, setPayNotes] = useState("");
@@ -172,6 +173,20 @@ export function IuranClient({
   const [payMsg, setPayMsg] = useState<{ type: "ok" | "err"; text: string } | null>(
     null
   );
+
+  const formatMonthRange = (
+    startYear: number,
+    startMonth: number,
+    count: number
+  ) => {
+    if (count <= 1) return `${getNamaBulanID(startMonth)} ${startYear}`;
+    const endZero = startMonth - 1 + (count - 1);
+    const endYear = startYear + Math.floor(endZero / 12);
+    const endMonth = (endZero % 12) + 1;
+    return `${getNamaBulanID(startMonth)} ${startYear} – ${getNamaBulanID(
+      endMonth
+    )} ${endYear}`;
+  };
 
   // Preview foto bukti transfer
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
@@ -293,14 +308,16 @@ export function IuranClient({
         return;
       }
 
-      // 2. Kirim konfirmasi pembayaran ke /api/dues/payments
+      // 2. Kirim konfirmasi pembayaran ke /api/dues/payments (mendukung 1..24 bulan)
+      const safeMonths = Math.max(1, Math.min(24, payMonthsCount || 1));
       const payRes = await fetch("/api/dues/payments", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           invoiceId: payModalInvoice.id,
           paymentMethod: payMethod,
-          amountPaid: payModalInvoice.totalAmount,
+          monthsCount: safeMonths,
+          amountPaid: payModalInvoice.totalAmount * safeMonths,
           proofImageUrl: uploadData.url,
           notes: payNotes,
         }),
@@ -315,6 +332,7 @@ export function IuranClient({
       setProofFile(null);
       setProofPreview(null);
       setPayNotes("");
+      setPayMonthsCount(1);
       await fetchInvoices(year, month, blokFilter, statusFilter, searchQ);
       setTimeout(() => {
         setPayModalInvoice(null);
@@ -325,10 +343,21 @@ export function IuranClient({
     }
   };
 
-  // Bendahara catat bayar tunai langsung (ramah lansia)
+  // Bendahara catat bayar tunai langsung (mendukung bayar 1, 3, 6, 12 bulan sekaligus)
   const handleRecordCash = async (inv: DuesInvoiceRow) => {
+    const rawMonths = window.prompt(
+      `Catat bayar TUNAI untuk ${inv.fullAddress} (${inv.headOfFamilyName}).\nBayar berapa bulan sekaligus? (misal: 1, 3, 6, atau 12)\nTarif: ${formatRupiah(inv.totalAmount)}/bulan`,
+      "1"
+    );
+    if (rawMonths === null) return;
+    const monthsCount = Math.max(1, Math.min(24, Number(rawMonths.replace(/\D/g, "")) || 1));
+    const totalPay = inv.totalAmount * monthsCount;
     const ok = window.confirm(
-      `Catat pembayaran TUNAI sebesar ${formatRupiah(inv.totalAmount)} untuk ${inv.fullAddress} (${inv.headOfFamilyName})? Saldo akan langsung masuk Buku Kas.`
+      `Konfirmasi bayar TUNAI ${monthsCount} bulan (${formatMonthRange(
+        inv.periodYear,
+        inv.periodMonth,
+        monthsCount
+      )}) sebesar ${formatRupiah(totalPay)} untuk ${inv.fullAddress}?`
     );
     if (!ok) return;
 
@@ -338,17 +367,16 @@ export function IuranClient({
       body: JSON.stringify({
         invoiceId: inv.id,
         paymentMethod: "tunai",
-        amountPaid: inv.totalAmount,
-        notes: "Dibayar tunai langsung ke Bendahara RT 27",
+        monthsCount,
+        amountPaid: totalPay,
+        notes: `Dibayar tunai ${monthsCount} bulan ke Bendahara RT 27`,
       }),
     });
     const data = await res.json();
     if (!res.ok) {
       alert(data.error ?? "Gagal mencatat pembayaran tunai.");
     } else {
-      setActionBanner(
-        `✓ Pembayaran tunai ${inv.fullAddress} dicatat LUNAS & masuk Buku Kas!`
-      );
+      setActionBanner(data.message);
       await fetchInvoices(year, month, blokFilter, statusFilter, searchQ);
     }
   };
@@ -664,11 +692,28 @@ export function IuranClient({
                 myInvoice.status === "ditolak") && (
                 <button
                   type="button"
-                  onClick={() => setPayModalInvoice(myInvoice)}
+                  onClick={() => {
+                    setPayMonthsCount(1);
+                    setPayModalInvoice(myInvoice);
+                  }}
                   className="shoji-btn-primary w-full min-h-[56px] px-5 py-3.5 rounded-2xl text-sm sm:text-base font-black inline-flex items-center justify-center gap-2.5 text-center"
                 >
                   <Upload className="w-5 h-5 shrink-0" />
-                  <span>Saya Sudah Transfer • Upload Bukti</span>
+                  <span>Bayar 1 atau Beberapa Bulan • Upload Bukti</span>
+                </button>
+              )}
+
+              {myInvoice.status === "lunas" && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPayMonthsCount(6);
+                    setPayModalInvoice(myInvoice);
+                  }}
+                  className="w-full min-h-[48px] px-5 py-3 rounded-2xl bg-[#FFF8F5] border-2 border-[#EEDBD2] text-sm font-black text-[#CE1F26] inline-flex items-center justify-center gap-2"
+                >
+                  <Upload className="w-4 h-4 shrink-0" />
+                  <span>Bayar di Muka untuk Bulan Berikutnya (3 / 6 / 12 Bln)</span>
                 </button>
               )}
             </ShojiCard>
@@ -1149,7 +1194,58 @@ export function IuranClient({
                 </button>
               </div>
 
-              <form onSubmit={handleSubmitProof} className="space-y-3.5">
+              <form onSubmit={handleSubmitProof} className="space-y-4">
+                {/* Pilih Jumlah Bulan Bayar Sekaligus (1, 3, 6, 12, atau bebas) */}
+                <div className="rounded-2xl bg-[#FFF8F5] border-2 border-[#F0E0D6] p-3.5 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="text-xs font-extrabold text-[#1E1B18]">
+                      Bayar Berapa Bulan Sekaligus?
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={24}
+                      value={payMonthsCount}
+                      onChange={(e) =>
+                        setPayMonthsCount(
+                          Math.max(1, Math.min(24, Number(e.target.value) || 1))
+                        )
+                      }
+                      className="w-16 min-h-[34px] px-2 rounded-lg border-2 border-[#CE1F26] bg-white text-center text-sm font-black text-[#CE1F26]"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-4 gap-2">
+                    {[1, 3, 6, 12].map((n) => (
+                      <button
+                        key={n}
+                        type="button"
+                        onClick={() => setPayMonthsCount(n)}
+                        className={`min-h-[38px] rounded-xl border-2 text-xs font-black transition ${
+                          payMonthsCount === n
+                            ? "bg-[#CE1F26] text-white border-[#991319]"
+                            : "bg-white text-[#1E1B18] border-[#E6D5C8]"
+                        }`}
+                      >
+                        {n} Bln
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="flex items-center justify-between pt-1 border-t border-[#EFE0D7] text-xs font-bold">
+                    <span className="text-[#5C534B]">
+                      {formatMonthRange(
+                        payModalInvoice.periodYear,
+                        payModalInvoice.periodMonth,
+                        payMonthsCount
+                      )}
+                    </span>
+                    <span className="text-base font-black text-[#CE1F26]">
+                      {formatRupiah(payModalInvoice.totalAmount * payMonthsCount)}
+                    </span>
+                  </div>
+                </div>
+
                 <div className="grid grid-cols-2 gap-2">
                   {(["transfer", "qris"] as const).map((m) => (
                     <button
