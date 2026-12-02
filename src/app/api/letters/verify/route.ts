@@ -50,7 +50,7 @@ export async function GET(request: Request) {
       rtApprovedAt: letter.rtApprovedAt,
       rwApprovedAt: letter.rwApprovedAt,
       rtHeadName: rtSetting?.rtHeadName ?? "Ketua RT 27",
-      rwHeadName: rtSetting?.rwHeadName ?? "Ketua RW 07",
+      rwHeadName: rtSetting?.rwHeadName ?? "Ketua RW 06",
       housingName: rtSetting?.housingName ?? "Perumahan Shojiland",
     },
   });

@@ -70,7 +70,7 @@ export async function GET(request: Request) {
     .reduce((sum, e) => sum + e.amount, 0);
   const netBalance = totalIncome - totalExpense;
 
-  const rtTitle = `RT ${rtSetting?.rtNumber ?? "27"} / RW ${rtSetting?.rwNumber ?? "07"} ${rtSetting?.housingName ?? "Perumahan Shojiland"}`;
+  const rtTitle = `RT ${rtSetting?.rtNumber ?? "27"} / RW ${rtSetting?.rwNumber ?? "06"} ${rtSetting?.housingName ?? "Perumahan Shojiland"}`;
   const fileSlug = `laporan-kas-rt27-${periodLabel.toLowerCase().replace(/\s+/g, "-")}`;
 
   // ========================================================

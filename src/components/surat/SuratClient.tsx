@@ -464,7 +464,7 @@ export function SuratClient({
                         }`}
                       >
                         <p className="text-[11px] font-black">
-                          3. RW 07 {l.status === "disetujui_rw" ? "✓" : "⏳"}
+                          3. RW 06 {l.status === "disetujui_rw" ? "✓" : "⏳"}
                         </p>
                       </div>
                     </div>

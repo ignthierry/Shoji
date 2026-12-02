@@ -24,7 +24,7 @@ const DEMO_ACCOUNTS = [
   { label: "Ketua RT 27", phone: "081100000002", pin: "123456" },
   { label: "Bendahara RT", phone: "081100000004", pin: "123456" },
   { label: "Sekretaris RT", phone: "081100000003", pin: "123456" },
-  { label: "Admin RW 07", phone: "081100000001", pin: "123456" },
+  { label: "Admin RW 06", phone: "081100000001", pin: "123456" },
 ];
 
 export default function LoginPage() {

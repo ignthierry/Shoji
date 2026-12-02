@@ -90,7 +90,7 @@ export async function GET(
     },
     rtSetting: {
       rtNumber: rtSetting?.rtNumber ?? "27",
-      rwNumber: rtSetting?.rwNumber ?? "07",
+      rwNumber: rtSetting?.rwNumber ?? "06",
       housingName: rtSetting?.housingName ?? "Perumahan Shojiland",
       kelurahan: rtSetting?.kelurahan ?? "Karangtanjung",
       kecamatan: rtSetting?.kecamatan ?? "Candi",

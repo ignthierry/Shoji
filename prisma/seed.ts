@@ -143,7 +143,7 @@ async function main() {
     await prisma.rtSetting.create({
       data: {
         rtNumber: "27",
-        rwNumber: "07",
+        rwNumber: "06",
         housingName: "Perumahan Shojiland",
         kelurahan: "Karangtanjung",
         kecamatan: "Candi",
@@ -479,7 +479,7 @@ async function main() {
 
   const userSeeds = [
     {
-      fullName: "Bambang Sutrisno (RW 07)",
+      fullName: "Bambang Sutrisno (RW 06)",
       phone: "081100000001",
       role: "admin_rw" as const,
       residentId: null,

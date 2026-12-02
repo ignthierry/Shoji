@@ -78,7 +78,7 @@ export function SettingsClient({
   const [rtForm, setRtForm] = useState<RtSettingsData>(
     initialRtSettings ?? {
       rtNumber: "27",
-      rwNumber: "07",
+      rwNumber: "06",
       housingName: "Perumahan Shojiland",
       kelurahan: "Karangtanjung",
       kecamatan: "Candi",

@@ -176,7 +176,7 @@ enum NotificationChannel {
 model RtSetting {
   id                Int      @id @default(autoincrement())
   rtNumber          String   @default("27") @map("rt_number") @db.VarChar(10)
-  rwNumber          String   @default("07") @map("rw_number") @db.VarChar(10)
+  rwNumber          String   @default("06") @map("rw_number") @db.VarChar(10)
   housingName       String   @default("Perumahan Shojiland") @map("housing_name") @db.VarChar(120)
   kelurahan         String   @default("Karangtanjung") @db.VarChar(100)
   kecamatan         String   @default("Candi") @db.VarChar(100)

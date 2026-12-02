@@ -47,7 +47,7 @@ export default async function PublicVerifyLetterPage({
           />
           <p className="text-xs font-black uppercase tracking-widest text-[#CE1F26]">
             Verifikasi Keaslian Surat Digital • RT {rtSetting?.rtNumber ?? "27"}{" "}
-            / RW {rtSetting?.rwNumber ?? "07"}
+            / RW {rtSetting?.rwNumber ?? "06"}
           </p>
         </div>
 
@@ -61,8 +61,8 @@ export default async function PublicVerifyLetterPage({
                 </h1>
                 <p className="text-xs font-bold text-[#166534]">
                   {letter.status === "disetujui_rw"
-                    ? "Telah disahkan secara digital oleh RT 27 & RW 07"
-                    : "Telah disetujui RT 27 (menunggu pengesahan RW 07)"}
+                    ? "Telah disahkan secara digital oleh RT 27 & RW 06"
+                    : "Telah disetujui RT 27 (menunggu pengesahan RW 06)"}
                 </p>
               </div>
             </div>
@@ -115,13 +115,13 @@ export default async function PublicVerifyLetterPage({
                 </span>
               </div>
               <div className="flex justify-between gap-3 py-2">
-                <span className="font-bold text-[#5C534B]">Disetujui RW 07</span>
+                <span className="font-bold text-[#5C534B]">Disetujui RW 06</span>
                 <span className="font-bold text-[#1E1B18] text-right">
                   {letter.rwApprovedAt
                     ? formatTanggalID(letter.rwApprovedAt)
                     : "Menunggu"}{" "}
                   {letter.rwApprovedAt
-                    ? `(${rtSetting?.rwHeadName ?? "Ketua RW 07"})`
+                    ? `(${rtSetting?.rwHeadName ?? "Ketua RW 06"})`
                     : ""}
                 </span>
               </div>
