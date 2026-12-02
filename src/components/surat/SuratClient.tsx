@@ -210,26 +210,14 @@ export function SuratClient({
   return (
     <div className="space-y-6">
       {/* Hero Header */}
-      <ShojiCard watermark watermarkSize="lg" className="p-5 sm:p-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
-          <div>
-            <span className="inline-block text-xs font-extrabold uppercase tracking-wider px-3 py-1 rounded-full bg-[#FDECEC] text-[#CE1F26]">
-              Layanan Administrasi Online
-            </span>
-            <h1 className="text-2xl font-black text-[#1E1B18] mt-1.5">
-              Surat Pengantar RT 27 → RW
-            </h1>
-          </div>
-
-          {canRequest && residentOptions.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setTab("ajukan")}
-              className="shoji-btn-primary min-h-[46px] px-5 rounded-2xl text-sm font-black inline-flex items-center justify-center gap-2 shrink-0"
-            >
-              <FilePlus2 className="w-4 h-4" /> Ajukan Surat
-            </button>
-          )}
+      <ShojiCard watermark watermarkSize="lg" className="p-5 sm:p-6 space-y-5">
+        <div>
+          <span className="inline-block text-xs font-extrabold uppercase tracking-wider px-3 py-1 rounded-full bg-[#FDECEC] text-[#CE1F26]">
+            Layanan Administrasi Online
+          </span>
+          <h1 className="text-2xl font-black text-[#1E1B18] mt-1.5">
+            Surat Pengantar RT 27 → RW
+          </h1>
         </div>
 
         <ShojiMascot
@@ -237,7 +225,6 @@ export function SuratClient({
           size={84}
           mood="happy"
           message="Ajukan surat Domisili, SKTM, atau Pengantar KTP dari rumah! Setelah disetujui RT 27 & RW, surat PDF bertanda tangan digital + QR Code siap langsung dicetak."
-          className="mb-5"
         />
 
         <div className="grid grid-cols-3 gap-3">

@@ -25,6 +25,7 @@ import {
 } from "@/lib/format";
 import { ShojiCard } from "@/components/ui/ShojiCard";
 import { InteractiveMascotHero } from "@/components/mascot/InteractiveMascotHero";
+import { HomeInfoFeed } from "@/components/home/HomeInfoFeed";
 
 export default async function DashboardPage() {
   const user = await getSessionUser();
@@ -58,7 +59,8 @@ export default async function DashboardPage() {
     }),
     prisma.announcementEvent.findMany({
       orderBy: [{ isPinned: "desc" }, { createdAt: "desc" }],
-      take: 2,
+      take: 3,
+      include: { createdBy: { select: { fullName: true } } },
     }),
     user.houseId
       ? prisma.duesInvoice.findUnique({
@@ -399,53 +401,22 @@ export default async function DashboardPage() {
         </div>
       </section>
 
-      {/* Pengumuman & Agenda Terbaru */}
-      <section aria-labelledby="info-terbaru-heading">
-        <div className="flex items-center justify-between mb-3 px-1">
-          <h2
-            id="info-terbaru-heading"
-            className="text-lg font-black text-[#1E1B18]"
-          >
-            Info & Agenda Terbaru
-          </h2>
-          <Link
-            href="/info"
-            className="text-xs font-extrabold text-[#CE1F26] flex items-center gap-1"
-          >
-            Lihat Semua <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
-        </div>
-
-        <div className="space-y-3">
-          {latestInfo.map((info) => (
-            <ShojiCard key={info.id} watermark watermarkSize="sm" className="p-4">
-              <div className="flex items-center gap-2 mb-1.5 flex-wrap">
-                <span
-                  className={`text-[11px] font-extrabold uppercase px-2.5 py-0.5 rounded-full ${
-                    info.type === "agenda"
-                      ? "bg-[#EFF6FF] text-[#1D4ED8]"
-                      : "bg-[#FDECEC] text-[#CE1F26]"
-                  }`}
-                >
-                  {info.type === "agenda" ? "Agenda" : "Pengumuman"}
-                </span>
-                {info.eventStartAt && (
-                  <span className="inline-flex items-center gap-1 text-xs font-bold text-[#5C534B]">
-                    <CalendarDays className="w-3.5 h-3.5" />
-                    {formatTanggalID(info.eventStartAt)}
-                  </span>
-                )}
-              </div>
-              <h3 className="text-base font-black text-[#1E1B18]">
-                {info.title}
-              </h3>
-              <p className="text-sm font-medium text-[#5C534B] mt-1 leading-relaxed">
-                {info.content}
-              </p>
-            </ShojiCard>
-          ))}
-        </div>
-      </section>
+      {/* Pengumuman & Agenda Terbaru (Interaktif Klik untuk Fokus Detail Lengkap) */}
+      <HomeInfoFeed
+        items={latestInfo.map((info) => ({
+          id: info.id,
+          type: info.type,
+          title: info.title,
+          content: info.content,
+          category: info.category,
+          imageUrl: info.imageUrl,
+          eventStartAt: info.eventStartAt ? info.eventStartAt.toISOString() : null,
+          location: info.location,
+          isPinned: info.isPinned,
+          createdByName: info.createdBy.fullName,
+          createdAt: info.createdAt.toISOString(),
+        }))}
+      />
     </div>
   );
 }
