@@ -18,6 +18,7 @@ export default async function WargaPage() {
     blockGroups,
     allHouseOptions,
     rawMutations,
+    ownHouseRaw,
   ] = await Promise.all([
     prisma.house.groupBy({
       by: ["occupancyStatus"],
@@ -42,6 +43,22 @@ export default async function WargaPage() {
         recordedBy: { select: { fullName: true } },
       },
     }),
+    user.houseId
+      ? prisma.house.findUnique({
+          where: { id: user.houseId },
+          include: {
+            households: {
+              where: { isActive: true },
+              include: {
+                residents: {
+                  where: { residencyStatus: "aktif" },
+                  orderBy: { id: "asc" },
+                },
+              },
+            },
+          },
+        })
+      : Promise.resolve(null),
   ]);
 
   const blocks = blockGroups.map((b) => ({ blok: b.blok, count: b._count.id }));
@@ -141,6 +158,42 @@ export default async function WargaPage() {
         recordedByName: m.recordedBy.fullName,
       }))}
       allHouseOptions={allHouseOptions}
+      ownHouse={
+        ownHouseRaw
+          ? {
+              id: ownHouseRaw.id,
+              rtNumber: ownHouseRaw.rtNumber,
+              blok: ownHouseRaw.blok,
+              noRumah: ownHouseRaw.noRumah,
+              fullAddress: ownHouseRaw.fullAddress,
+              occupancyStatus: ownHouseRaw.occupancyStatus,
+              duesTier: ownHouseRaw.duesTier,
+              notes: ownHouseRaw.notes,
+              households: ownHouseRaw.households.map((hh) => ({
+                id: hh.id,
+                noKkMasked: hh.noKkMasked,
+                headOfFamilyName: hh.headOfFamilyName,
+                moveInDate: hh.moveInDate ? hh.moveInDate.toISOString() : null,
+                residents: hh.residents.map((r) => ({
+                  id: r.id,
+                  fullName: r.fullName,
+                  nikMasked: r.nikMasked,
+                  gender: r.gender,
+                  birthPlace: r.birthPlace,
+                  birthDate: r.birthDate ? r.birthDate.toISOString() : null,
+                  religion: r.religion,
+                  maritalStatus: r.maritalStatus,
+                  education: r.education,
+                  occupation: r.occupation,
+                  familyRelation: r.familyRelation,
+                  phone: r.phone,
+                  hidePhoneInDirectory: r.hidePhoneInDirectory,
+                  residencyStatus: r.residencyStatus,
+                })),
+              })),
+            }
+          : null
+      }
     />
   );
 }

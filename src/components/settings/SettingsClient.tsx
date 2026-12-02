@@ -269,6 +269,26 @@ export function SettingsClient({
     }
   };
 
+  const handleRejectPending = async (target: ManagedUserItem) => {
+    const ok = window.confirm(
+      `Tolak dan hapus pendaftaran atas nama ${target.fullName} (${target.houseAddress ?? target.phone})?`
+    );
+    if (!ok) return;
+    const res = await fetch(`/api/auth/users?userId=${target.id}`, {
+      method: "DELETE",
+    });
+    if (res.ok) {
+      setUsers((prev) => prev.filter((u) => u.id !== target.id));
+    } else {
+      const data = await res.json();
+      alert(data.error ?? "Gagal menolak pendaftaran.");
+    }
+  };
+
+  const pendingRegistrations = users.filter(
+    (u) => u.role === "warga" && !u.isActive && !u.lastLoginAt
+  );
+
   return (
     <div className="space-y-5">
       {/* 1. Profil Saya & Mode Lansia */}
@@ -649,6 +669,57 @@ export function SettingsClient({
               {rtSaving ? "Menyimpan..." : "Simpan Master Pengaturan RT"}
             </button>
           </form>
+        </ShojiCard>
+      )}
+
+      {/* 2.8 Antrean Validasi Pendaftaran Warga Mandiri */}
+      {canManageAccounts && pendingRegistrations.length > 0 && (
+        <ShojiCard watermark watermarkSize="sm" className="p-5 border-[#FCD34D] bg-[#FFFBEB] space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <span className="inline-block text-[11px] font-black uppercase px-2.5 py-0.5 rounded-full bg-[#CE1F26] text-white">
+                Perlu Validasi RT ({pendingRegistrations.length})
+              </span>
+              <h2 className="text-lg font-black text-[#1E1B18] mt-1">
+                Pendaftaran Warga Mandiri Baru
+              </h2>
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            {pendingRegistrations.map((u) => (
+              <div
+                key={u.id}
+                className="p-4 rounded-2xl bg-white border-2 border-[#FDE68A] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              >
+                <div>
+                  <p className="text-base font-black text-[#1E1B18]">
+                    {u.fullName}
+                  </p>
+                  <p className="text-xs font-bold text-[#5C534B]">
+                    {u.houseAddress ?? "Alamat belum ditautkan"} • {u.phone}
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-2 sm:flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleToggleActive(u)}
+                    className="min-h-[42px] px-4 rounded-xl bg-[#16A34A] text-white text-xs font-black inline-flex items-center justify-center gap-1.5"
+                  >
+                    <CheckCircle2 className="w-4 h-4" /> Setujui & Aktifkan
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleRejectPending(u)}
+                    className="min-h-[42px] px-3.5 rounded-xl bg-[#FEE2E2] text-[#991B1B] border border-[#FCA5A5] text-xs font-black inline-flex items-center justify-center gap-1"
+                  >
+                    <XCircle className="w-4 h-4" /> Tolak
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
         </ShojiCard>
       )}
 

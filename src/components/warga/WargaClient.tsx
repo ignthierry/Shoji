@@ -85,6 +85,7 @@ interface WargaClientProps {
   initialHouses: HouseItem[];
   initialMutations: MutationItem[];
   allHouseOptions: Array<{ id: number; fullAddress: string; blok: string }>;
+  ownHouse: HouseItem | null;
 }
 
 const OCCUPANCY_STYLE: Record<
@@ -136,10 +137,92 @@ export function WargaClient({
   initialHouses,
   initialMutations,
   allHouseOptions,
+  ownHouse: initialOwnHouse,
 }: WargaClientProps) {
   const [activeTab, setActiveTab] = useState<
-    "peta" | "daftar" | "mutasi" | "master"
-  >("peta");
+    "keluarga" | "peta" | "daftar" | "mutasi" | "master"
+  >(!canManage && initialOwnHouse ? "keluarga" : "peta");
+
+  // State Data Keluarga Saya (warga mandiri)
+  const [ownHouse, setOwnHouse] = useState<HouseItem | null>(initialOwnHouse);
+  const [famNik, setFamNik] = useState("");
+  const [famName, setFamName] = useState("");
+  const [famGender, setFamGender] = useState<"L" | "P">("P");
+  const [famRelation, setFamRelation] = useState<
+    "istri" | "anak" | "orang_tua" | "famili_lain" | "penghuni"
+  >("istri");
+  const [famOccupation, setFamOccupation] = useState("");
+  const [famPhone, setFamPhone] = useState("");
+  const [famMsg, setFamMsg] = useState<{ type: "ok" | "err"; text: string } | null>(
+    null
+  );
+  const [savingFam, setSavingFam] = useState(false);
+
+  const handleAddOwnFamilyMember = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!ownHouse) return;
+    setFamMsg(null);
+    setSavingFam(true);
+    try {
+      const res = await fetch("/api/residents", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          houseId: ownHouse.id,
+          householdId: ownHouse.households[0]?.id ?? null,
+          nik: famNik,
+          fullName: famName,
+          gender: famGender,
+          familyRelation: famRelation,
+          occupation: famOccupation,
+          phone: famPhone,
+          hidePhoneInDirectory: true,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setFamMsg({ type: "err", text: data.error ?? "Gagal menambah anggota." });
+        return;
+      }
+      setFamNik("");
+      setFamName("");
+      setFamOccupation("");
+      setFamPhone("");
+      setFamMsg({
+        type: "ok",
+        text: `${data.resident.fullName} berhasil ditambahkan ke KK ${ownHouse.fullAddress}!`,
+      });
+      // Refresh own house
+      const hRes = await fetch(`/api/houses?blok=${ownHouse.blok}&q=${ownHouse.fullAddress}`);
+      if (hRes.ok) {
+        const hData = await hRes.json();
+        const fresh = hData.houses?.find((h: HouseItem) => h.id === ownHouse.id);
+        if (fresh) setOwnHouse(fresh);
+      }
+    } finally {
+      setSavingFam(false);
+    }
+  };
+
+  const handleToggleOwnPrivacy = async (member: ResidentSummary) => {
+    const next = !member.hidePhoneInDirectory;
+    const res = await fetch("/api/residents", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: member.id, hidePhoneInDirectory: next }),
+    });
+    if (res.ok && ownHouse) {
+      setOwnHouse({
+        ...ownHouse,
+        households: ownHouse.households.map((hh) => ({
+          ...hh,
+          residents: hh.residents.map((r) =>
+            r.id === member.id ? { ...r, hidePhoneInDirectory: next } : r
+          ),
+        })),
+      });
+    }
+  };
 
   // State Peta Blok
   const [selectedBlock, setSelectedBlock] = useState<string>(initialBlock);
@@ -539,8 +622,11 @@ export function WargaClient({
       </ShojiCard>
 
       {/* Tab Navigasi Curves Pill Simetris */}
-      <div className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fit,minmax(145px,1fr))] gap-3">
         {[
+          ...(ownHouse
+            ? [{ id: "keluarga", label: "Keluarga Saya", icon: UserPlus }]
+            : []),
           { id: "peta", label: "Peta Blok (EA–EJ)", icon: Home },
           { id: "daftar", label: "Daftar Warga", icon: Users },
           { id: "mutasi", label: "Mutasi", icon: ArrowLeftRight },
@@ -555,7 +641,9 @@ export function WargaClient({
               key={tab.id}
               type="button"
               onClick={() =>
-                setActiveTab(tab.id as "peta" | "daftar" | "mutasi" | "master")
+                setActiveTab(
+                  tab.id as "keluarga" | "peta" | "daftar" | "mutasi" | "master"
+                )
               }
               className={`min-h-[50px] px-3.5 py-2.5 rounded-2xl border-2 text-xs sm:text-sm font-black inline-flex items-center justify-center gap-2 transition ${
                 active
@@ -569,6 +657,168 @@ export function WargaClient({
           );
         })}
       </div>
+
+      {/* ======================================================
+          TAB 0: KELUARGA SAYA (UPDATE MANDIRI OLEH WARGA)
+         ====================================================== */}
+      {activeTab === "keluarga" && ownHouse && (
+        <div className="space-y-5">
+          <ShojiCard watermark watermarkSize="md" className="p-5 space-y-4">
+            <div>
+              <span className="inline-block text-xs font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-[#FDECEC] text-[#CE1F26]">
+                Kartu Keluarga Saya
+              </span>
+              <h2 className="text-xl font-black text-[#1E1B18] mt-1">
+                {ownHouse.fullAddress}
+              </h2>
+            </div>
+
+            {ownHouse.households.map((hh) => (
+              <div key={hh.id} className="space-y-3">
+                <p className="text-xs font-extrabold text-[#5C534B]">
+                  No. KK: <strong className="text-[#1E1B18]">{hh.noKkMasked}</strong> • Kepala Keluarga:{" "}
+                  <strong className="text-[#1E1B18]">{hh.headOfFamilyName}</strong>
+                </p>
+                <div className="space-y-2.5">
+                  {hh.residents.map((m) => (
+                    <div
+                      key={m.id}
+                      className="p-4 rounded-2xl bg-[#FFFBF7] border-2 border-[#EFE2D8] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    >
+                      <div className="space-y-0.5">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-sm font-black text-[#1E1B18]">
+                            {m.fullName} ({m.gender})
+                          </span>
+                          <span className="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-[#FDECEC] text-[#CE1F26]">
+                            {RELATION_LABEL[m.familyRelation] ?? m.familyRelation}
+                          </span>
+                        </div>
+                        <p className="text-xs font-bold text-[#5C534B]">
+                          NIK: {m.nikMasked} {m.occupation ? `• ${m.occupation}` : ""}{" "}
+                          {m.phone ? `• ${m.phone}` : ""}
+                        </p>
+                      </div>
+
+                      {m.phone && (
+                        <button
+                          type="button"
+                          onClick={() => handleToggleOwnPrivacy(m)}
+                          className="min-h-[38px] px-3 rounded-xl border-2 border-[#E6D5C8] bg-white text-xs font-extrabold text-[#5C534B] shrink-0"
+                        >
+                          {m.hidePhoneInDirectory
+                            ? "🔒 HP Disembunyikan"
+                            : "👁️ HP Tampil di Buku Saku"}
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </ShojiCard>
+
+          {/* Form Tambah Anggota Keluarga Mandiri */}
+          <ShojiCard watermark watermarkSize="sm" className="p-5 space-y-4">
+            <div>
+              <h3 className="text-lg font-black text-[#1E1B18]">
+                Tambah Anggota Keluarga (KK {ownHouse.fullAddress})
+              </h3>
+              <p className="text-xs font-semibold text-[#5C534B]">
+                Lengkapi data Istri/Suami, Anak, atau Orang Tua yang tinggal
+                bersama Anda. NIK otomatis dienkripsi AES-256-GCM.
+              </p>
+            </div>
+
+            <form onSubmit={handleAddOwnFamilyMember} className="space-y-3.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <input
+                  type="text"
+                  required
+                  placeholder="Nama Lengkap Anggota Keluarga"
+                  value={famName}
+                  onChange={(e) => setFamName(e.target.value)}
+                  className="min-h-[46px] px-3.5 rounded-xl border-2 border-[#E6D5C8] text-sm font-bold"
+                />
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  required
+                  maxLength={16}
+                  placeholder="NIK 16 Digit"
+                  value={famNik}
+                  onChange={(e) =>
+                    setFamNik(e.target.value.replace(/\D/g, "").slice(0, 16))
+                  }
+                  className="min-h-[46px] px-3.5 rounded-xl border-2 border-[#E6D5C8] text-sm font-bold"
+                />
+                <select
+                  value={famRelation}
+                  onChange={(e) =>
+                    setFamRelation(
+                      e.target.value as
+                        | "istri"
+                        | "anak"
+                        | "orang_tua"
+                        | "famili_lain"
+                        | "penghuni"
+                    )
+                  }
+                  className="min-h-[46px] px-3 rounded-xl border-2 border-[#E6D5C8] text-sm font-bold bg-white"
+                >
+                  <option value="istri">Istri / Pasangan</option>
+                  <option value="anak">Anak</option>
+                  <option value="orang_tua">Orang Tua</option>
+                  <option value="famili_lain">Famili Lain</option>
+                  <option value="penghuni">Penghuni Lain</option>
+                </select>
+                <select
+                  value={famGender}
+                  onChange={(e) => setFamGender(e.target.value as "L" | "P")}
+                  className="min-h-[46px] px-3 rounded-xl border-2 border-[#E6D5C8] text-sm font-bold bg-white"
+                >
+                  <option value="P">Perempuan</option>
+                  <option value="L">Laki-laki</option>
+                </select>
+                <input
+                  type="text"
+                  placeholder="Pekerjaan / Sekolah (Opsional)"
+                  value={famOccupation}
+                  onChange={(e) => setFamOccupation(e.target.value)}
+                  className="min-h-[46px] px-3.5 rounded-xl border-2 border-[#E6D5C8] text-sm font-bold"
+                />
+                <input
+                  type="tel"
+                  placeholder="No. HP (Opsional)"
+                  value={famPhone}
+                  onChange={(e) => setFamPhone(e.target.value)}
+                  className="min-h-[46px] px-3.5 rounded-xl border-2 border-[#E6D5C8] text-sm font-bold"
+                />
+              </div>
+
+              {famMsg && (
+                <div
+                  className={`rounded-xl px-4 py-3 text-sm font-bold border-2 ${
+                    famMsg.type === "ok"
+                      ? "bg-[#ECFDF3] border-[#86EFAC] text-[#166534]"
+                      : "bg-[#FFF0F0] border-[#FCA5A5] text-[#991B1B]"
+                  }`}
+                >
+                  {famMsg.text}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={savingFam}
+                className="shoji-btn-primary min-h-[48px] px-6 rounded-2xl text-sm font-black disabled:opacity-60"
+              >
+                {savingFam ? "Menyimpan..." : "Simpan Anggota Keluarga"}
+              </button>
+            </form>
+          </ShojiCard>
+        </div>
+      )}
 
       {/* ======================================================
           TAB 1: PETA BLOK EA – EJ (28 RUMAH PER BLOK)

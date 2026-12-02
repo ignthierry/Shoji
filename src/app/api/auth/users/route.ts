@@ -191,3 +191,41 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: "Gagal memperbarui akun." }, { status: 500 });
   }
 }
+
+/** DELETE: Tolak & hapus pendaftaran warga mandiri yang belum disetujui */
+export async function DELETE(request: Request) {
+  const session = await getSessionUser();
+  if (!session || !hasRole(session.role, ["admin_rw", "ketua_rt", "sekretaris"])) {
+    return NextResponse.json({ error: "Akses ditolak." }, { status: 403 });
+  }
+
+  const { searchParams } = new URL(request.url);
+  const userId = Number(searchParams.get("userId"));
+  if (!Number.isInteger(userId) || userId <= 0 || userId === session.id) {
+    return NextResponse.json({ error: "ID akun tidak valid." }, { status: 400 });
+  }
+
+  const target = await prisma.user.findUnique({ where: { id: userId } });
+  if (!target) {
+    return NextResponse.json({ error: "Akun tidak ditemukan." }, { status: 404 });
+  }
+
+  // Hapus akun (dan data resident jika belum pernah aktif/login)
+  await prisma.$transaction(async (tx) => {
+    await tx.user.delete({ where: { id: userId } });
+    if (target.residentId && !target.isActive && !target.lastLoginAt) {
+      await tx.resident.delete({ where: { id: target.residentId } }).catch(() => undefined);
+    }
+  });
+
+  await recordAuditLog({
+    userId: session.id,
+    action: "REJECT_PENDING_REGISTRATION",
+    entityType: "user",
+    entityId: userId,
+    metadata: { rejectedName: target.fullName, phone: target.phone },
+    request,
+  });
+
+  return NextResponse.json({ success: true });
+}

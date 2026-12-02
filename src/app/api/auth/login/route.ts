@@ -63,8 +63,9 @@ export async function POST(request: Request) {
     if (!user.isActive) {
       return NextResponse.json(
         {
-          error:
-            "Akun Anda sedang dinonaktifkan. Silakan hubungi Ketua RT atau Sekretaris RT 27.",
+          error: !user.lastLoginAt
+            ? "Akun Anda sedang menunggu persetujuan Ketua RT 27 / Sekretaris. Silakan hubungi pengurus RT untuk aktivasi."
+            : "Akun Anda sedang dinonaktifkan. Silakan hubungi Ketua RT atau Sekretaris RT 27.",
         },
         { status: 403 }
       );

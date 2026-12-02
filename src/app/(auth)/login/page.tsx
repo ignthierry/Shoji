@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import {
@@ -385,6 +386,16 @@ export default function LoginPage() {
                 <LogIn className="w-5 h-5" />
                 {loading ? "Sedang Masuk..." : "Masuk ke RT 27"}
               </button>
+
+              {/* Tautan Daftar Mandiri Warga RT 27 */}
+              <div className="pt-2 text-center">
+                <Link
+                  href="/daftar"
+                  className="w-full min-h-[50px] px-4 rounded-2xl border-2 border-[#EEDBD2] bg-[#FFF8F5] hover:bg-[#FDECEC] text-sm font-black text-[#CE1F26] inline-flex items-center justify-center transition"
+                >
+                  Belum punya akun? Daftar Warga RT 27
+                </Link>
+              </div>
             </form>
 
             {/* Bantuan Akun Uji Coba (5 Peran) */}

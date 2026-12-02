@@ -179,14 +179,11 @@ export async function GET(request: Request) {
   return NextResponse.json({ residents: sanitized, totalCount });
 }
 
-/** POST: Tambah Master KK & Anggota Warga Detail (NIK/KK terenkripsi AES-256-GCM) */
+/** POST: Tambah Master KK & Anggota Warga Detail (Pengurus RT atau Warga tambah anggota KK sendiri) */
 export async function POST(request: Request) {
   const session = await getSessionUser();
-  if (!session || !canManageResidents(session.role)) {
-    return NextResponse.json(
-      { error: "Hanya Ketua RT atau Sekretaris yang dapat menambah data warga." },
-      { status: 403 }
-    );
+  if (!session) {
+    return NextResponse.json({ error: "Silakan masuk terlebih dahulu." }, { status: 401 });
   }
 
   try {
@@ -200,6 +197,17 @@ export async function POST(request: Request) {
     }
 
     const d = parsed.data;
+    const isStaffManager = canManageResidents(session.role);
+    const isOwnHouseMemberAdd =
+      session.houseId !== null && session.houseId === d.houseId;
+
+    if (!isStaffManager && !isOwnHouseMemberAdd) {
+      return NextResponse.json(
+        { error: "Anda hanya dapat menambahkan anggota keluarga pada rumah Anda sendiri." },
+        { status: 403 }
+      );
+    }
+
     const cleanNik = sanitizeNumericId(d.nik);
     const nikHash = createBlindIndex(cleanNik);
 
@@ -213,6 +221,14 @@ export async function POST(request: Request) {
 
     // Tentukan atau buat Kartu Keluarga (Household)
     let householdId = d.householdId ?? null;
+    if (!householdId && !isStaffManager && session.houseId) {
+      // Warga biasa otomatis menautkan anggota baru ke KK aktif di rumahnya
+      const ownKk = await prisma.household.findFirst({
+        where: { houseId: session.houseId, isActive: true },
+        orderBy: { id: "asc" },
+      });
+      if (ownKk) householdId = ownKk.id;
+    }
     if (!householdId) {
       const cleanKk = sanitizeNumericId(d.noKk ?? "");
       if (cleanKk.length !== 16) {
@@ -290,9 +306,9 @@ export async function POST(request: Request) {
       },
     });
 
-    // Opsi langsung buat akun login warga
+    // Opsi langsung buat akun login warga (khusus pengurus)
     let loginCreated = false;
-    if (d.createLoginAccount && cleanPhone) {
+    if (isStaffManager && d.createLoginAccount && cleanPhone) {
       const pinToUse =
         d.loginPin && /^\d{6}$/.test(d.loginPin) ? d.loginPin : "123456";
       const dupPhone = await prisma.user.findUnique({
@@ -357,31 +373,36 @@ export async function PATCH(request: Request) {
 
     const { id, ...fields } = parsed.data;
     const isEditor = canManageResidents(session.role);
-    const isSelf = session.residentId === id;
 
-    if (!isEditor && !isSelf) {
+    const targetResident = await prisma.resident.findUnique({
+      where: { id },
+      include: { household: true },
+    });
+    if (!targetResident) {
+      return NextResponse.json({ error: "Warga tidak ditemukan." }, { status: 404 });
+    }
+
+    const isOwnHousehold =
+      session.houseId !== null &&
+      session.houseId === targetResident.household.houseId;
+
+    if (!isEditor && !isOwnHousehold) {
       return NextResponse.json({ error: "Akses ditolak." }, { status: 403 });
     }
 
-    // Warga biasa hanya boleh ubah no HP dan pengaturan privasi direktori sendiri
-    const updateData: Prisma.ResidentUpdateInput = isEditor
-      ? {
-          fullName: fields.fullName,
-          birthPlace: fields.birthPlace,
-          birthDate: fields.birthDate ? new Date(fields.birthDate) : undefined,
-          gender: fields.gender,
-          religion: fields.religion,
-          maritalStatus: fields.maritalStatus,
-          education: fields.education,
-          occupation: fields.occupation,
-          familyRelation: fields.familyRelation,
-          phone: fields.phone ? normalizePhone(fields.phone) : fields.phone,
-          hidePhoneInDirectory: fields.hidePhoneInDirectory,
-        }
-      : {
-          phone: fields.phone ? normalizePhone(fields.phone) : fields.phone,
-          hidePhoneInDirectory: fields.hidePhoneInDirectory,
-        };
+    const updateData: Prisma.ResidentUpdateInput = {
+      fullName: fields.fullName,
+      birthPlace: fields.birthPlace,
+      birthDate: fields.birthDate ? new Date(fields.birthDate) : undefined,
+      gender: fields.gender,
+      religion: fields.religion,
+      maritalStatus: fields.maritalStatus,
+      education: fields.education,
+      occupation: fields.occupation,
+      familyRelation: fields.familyRelation,
+      phone: fields.phone ? normalizePhone(fields.phone) : fields.phone,
+      hidePhoneInDirectory: fields.hidePhoneInDirectory,
+    };
 
     const updated = await prisma.resident.update({
       where: { id },
