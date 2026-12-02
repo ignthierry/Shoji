@@ -27,6 +27,7 @@ import { ShojiCard } from "@/components/ui/ShojiCard";
 import { InteractiveMascotHero } from "@/components/mascot/InteractiveMascotHero";
 import { HomeInfoFeed } from "@/components/home/HomeInfoFeed";
 import { ClusterEScheduleCard } from "@/components/home/ClusterEScheduleCard";
+import { AdminNotificationDashboard } from "@/components/home/AdminNotificationDashboard";
 
 export default async function DashboardPage() {
   const user = await getSessionUser();
@@ -35,6 +36,9 @@ export default async function DashboardPage() {
   const now = new Date();
   const currentYear = now.getFullYear();
   const currentMonth = now.getMonth() + 1;
+  const isRtRw = user.role === "ketua_rt" || user.role === "admin_rw";
+  const letterStatusFilter =
+    user.role === "admin_rw" ? "disetujui_rt" : "diajukan";
 
   // Ambil ringkasan langsung dari MySQL shoji_db
   const [
@@ -47,6 +51,12 @@ export default async function DashboardPage() {
     pendingInvoicesCount,
     clusterEGuards,
     nextCleaning,
+    pendingUsersCount,
+    pendingUsersRaw,
+    pendingLettersCount,
+    pendingLettersRaw,
+    pendingPaymentsCount,
+    newComplaintsCount,
   ] = await Promise.all([
     prisma.house.count(),
     prisma.resident.count({ where: { residencyStatus: "aktif" } }),
@@ -81,20 +91,87 @@ export default async function DashboardPage() {
         status: { in: ["belum_bayar", "menunggu_verifikasi"] },
       },
     }),
-    prisma.securityGuardShift.findMany({
-      where: {
-        clusterName: "CLUSTER E",
-        periodYear: currentYear,
-        periodMonth: currentMonth,
-      },
-      orderBy: { id: "asc" },
-    }),
-    prisma.cleaningSchedule.findFirst({
-      where: {
-        scheduleDate: { gte: new Date(currentYear, currentMonth - 1, now.getDate()) },
-      },
-      orderBy: { scheduleDate: "asc" },
-    }),
+    !isRtRw
+      ? prisma.securityGuardShift.findMany({
+          where: {
+            clusterName: "CLUSTER E",
+            periodYear: currentYear,
+            periodMonth: currentMonth,
+          },
+          orderBy: { id: "asc" },
+        })
+      : Promise.resolve([]),
+    !isRtRw
+      ? prisma.cleaningSchedule.findFirst({
+          where: {
+            scheduleDate: {
+              gte: new Date(currentYear, currentMonth - 1, now.getDate()),
+            },
+          },
+          orderBy: { scheduleDate: "asc" },
+        })
+      : Promise.resolve(null),
+    isRtRw
+      ? prisma.user.count({
+          where: { role: "warga", isActive: false, lastLoginAt: null },
+        })
+      : Promise.resolve(0),
+    isRtRw
+      ? prisma.user.findMany({
+          where: { role: "warga", isActive: false, lastLoginAt: null },
+          orderBy: { createdAt: "desc" },
+          take: 3,
+          select: {
+            id: true,
+            fullName: true,
+            phone: true,
+            createdAt: true,
+            resident: {
+              select: {
+                household: {
+                  select: { house: { select: { fullAddress: true } } },
+                },
+              },
+            },
+          },
+        })
+      : Promise.resolve([]),
+    isRtRw
+      ? prisma.letterRequest.count({
+          where: { status: letterStatusFilter },
+        })
+      : Promise.resolve(0),
+    isRtRw
+      ? prisma.letterRequest.findMany({
+          where: { status: letterStatusFilter },
+          orderBy: { createdAt: "desc" },
+          take: 3,
+          select: {
+            id: true,
+            letterType: true,
+            purpose: true,
+            createdAt: true,
+            resident: {
+              select: {
+                fullName: true,
+                household: {
+                  select: { house: { select: { fullAddress: true } } },
+                },
+              },
+            },
+          },
+        })
+      : Promise.resolve([]),
+    isRtRw
+      ? prisma.duesPayment.count({
+          where: { verificationStatus: "pending" },
+        })
+      : Promise.resolve(0),
+    isRtRw
+      ? prisma.complaint.count({
+          where: { status: "baru" },
+        })
+      : Promise.resolve(0),
   ]);
 
   const todayIdx = now.getDate() - 1;
@@ -115,7 +192,21 @@ export default async function DashboardPage() {
   let mascotMood: "happy" | "neutral" | "alert" = "happy";
   let mascotMessage = `${greeting}, ${user.fullName}! Semua layanan RT 27 Perumahan Shojiland siap membantu Anda hari ini.`;
 
-  if (myInvoice && myInvoice.status === "belum_bayar") {
+  if (isRtRw) {
+    const totalPendingTasks =
+      pendingUsersCount + pendingLettersCount + newComplaintsCount;
+    if (totalPendingTasks > 0) {
+      mascotMood = "alert";
+      const parts: string[] = [];
+      if (pendingUsersCount > 0) parts.push(`${pendingUsersCount} akun warga baru`);
+      if (pendingLettersCount > 0) parts.push(`${pendingLettersCount} pengajuan surat`);
+      if (newComplaintsCount > 0) parts.push(`${newComplaintsCount} pengaduan baru`);
+      mascotMessage = `${greeting}, ${user.fullName}! Ada ${parts.join(", ")} yang menunggu tindakan Anda hari ini.`;
+    } else {
+      mascotMood = "happy";
+      mascotMessage = `${greeting}, ${user.fullName}! Semua antrean aktivasi akun & surat RT 27 / RW 06 sudah beres.`;
+    }
+  } else if (myInvoice && myInvoice.status === "belum_bayar") {
     mascotMood = "alert";
     mascotMessage = `${greeting}! Iuran ${periodeLabel} untuk ${user.houseAddress ?? "rumah Anda"} sebesar ${formatRupiah(myInvoice.totalAmount)} belum dibayar. Yuk lunasi tepat waktu!`;
   } else if (myInvoice && myInvoice.status === "lunas") {
@@ -273,31 +364,56 @@ export default async function DashboardPage() {
         )}
       </div>
 
-      {/* Kartu Siaga Satpam & Kebersihan Cluster E Hari Ini (Interaktif & Bertema) */}
-      {(todayPagi || todayMalam || nextCleaning) && (
-        <ClusterEScheduleCard
-          todayPagi={
-            todayPagi
-              ? { guardName: todayPagi.guardName, phone: todayPagi.phone }
-              : null
-          }
-          todayMalam={
-            todayMalam
-              ? { guardName: todayMalam.guardName, phone: todayMalam.phone }
-              : null
-          }
-          nextCleaning={
-            nextCleaning
-              ? {
-                  areaLabel: nextCleaning.areaLabel,
-                  officerName: nextCleaning.officerName,
-                  dateLabel: formatTanggalID(nextCleaning.scheduleDate),
-                  notes: nextCleaning.notes,
-                }
-              : null
-          }
-          isNightNow={now.getHours() >= 19 || now.getHours() < 7}
+      {/* Pusat Notifikasi Ketua RT 27 / Admin RW 06 ATAU Jadwal Satpam Cluster E untuk Warga */}
+      {isRtRw ? (
+        <AdminNotificationDashboard
+          role={user.role as "ketua_rt" | "admin_rw"}
+          pendingUsersCount={pendingUsersCount}
+          pendingUsers={pendingUsersRaw.map((u) => ({
+            id: u.id,
+            fullName: u.fullName,
+            phone: u.phone,
+            houseAddress: u.resident?.household?.house?.fullAddress ?? null,
+            createdAt: u.createdAt.toISOString(),
+          }))}
+          pendingLettersCount={pendingLettersCount}
+          pendingLetters={pendingLettersRaw.map((l) => ({
+            id: l.id,
+            letterType: l.letterType,
+            residentName: l.resident.fullName,
+            houseAddress: l.resident.household?.house?.fullAddress ?? null,
+            purpose: l.purpose,
+            createdAt: l.createdAt.toISOString(),
+          }))}
+          pendingPaymentsCount={pendingPaymentsCount}
+          newComplaintsCount={newComplaintsCount}
         />
+      ) : (
+        (todayPagi || todayMalam || nextCleaning) && (
+          <ClusterEScheduleCard
+            todayPagi={
+              todayPagi
+                ? { guardName: todayPagi.guardName, phone: todayPagi.phone }
+                : null
+            }
+            todayMalam={
+              todayMalam
+                ? { guardName: todayMalam.guardName, phone: todayMalam.phone }
+                : null
+            }
+            nextCleaning={
+              nextCleaning
+                ? {
+                    areaLabel: nextCleaning.areaLabel,
+                    officerName: nextCleaning.officerName,
+                    dateLabel: formatTanggalID(nextCleaning.scheduleDate),
+                    notes: nextCleaning.notes,
+                  }
+                : null
+            }
+            isNightNow={now.getHours() >= 19 || now.getHours() < 7}
+          />
+        )
       )}
 
       {/* Menu Layanan Utama RT 27 (Tombol Besar Ramah Lansia dengan Ruang Lega) */}

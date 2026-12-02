@@ -4,9 +4,17 @@ import { getSessionUser, hasRole } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { SettingsClient } from "@/components/settings/SettingsClient";
 
-export default async function SettingsPage() {
+export default async function SettingsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string; status?: string }>;
+}) {
   const user = await getSessionUser();
   if (!user) redirect("/login");
+
+  const resolvedParams = await searchParams;
+  const initialTab = resolvedParams?.tab ?? null;
+  const initialStatusFilter = resolvedParams?.status ?? null;
 
   const canManageAccounts = hasRole(user.role, [
     "admin_rw",
@@ -91,6 +99,8 @@ export default async function SettingsPage() {
       }
       initialUsers={initialUsers}
       recentLogs={recentLogs}
+      initialTab={initialTab}
+      initialStatusFilter={initialStatusFilter}
     />
   );
 }
