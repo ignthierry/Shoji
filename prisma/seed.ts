@@ -6,6 +6,7 @@ import {
   PrismaClient,
 } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import crypto from "crypto";
 import {
   createBlindIndex,
   encryptSensitive,
@@ -742,6 +743,84 @@ async function main() {
         },
       ],
     });
+  }
+
+  // 12. Contoh Surat Pengantar (3 tahap: disetujui_rw, disetujui_rt, diajukan) & Tamu 1x24 Jam
+  const existingLetters = await prisma.letterRequest.count();
+  if (existingLetters === 0) {
+    const [wargaUser, rwUser, resEj02, resEa01, resEc05] = await Promise.all([
+      prisma.user.findFirst({ where: { role: "warga" } }),
+      prisma.user.findFirst({ where: { role: "admin_rw" } }),
+      prisma.resident.findFirst({
+        where: { household: { house: { blok: "EJ", noRumah: "02" } } },
+      }),
+      prisma.resident.findFirst({
+        where: { household: { house: { blok: "EA", noRumah: "01" } } },
+      }),
+      prisma.resident.findFirst({
+        where: { household: { house: { blok: "EC", noRumah: "05" } } },
+      }),
+    ]);
+
+    if (wargaUser && rwUser && resEj02 && resEa01 && resEc05) {
+      await prisma.letterRequest.createMany({
+        data: [
+          {
+            letterNumber: "001/RT27-SHJ/XII/2026",
+            verificationCode: crypto.randomUUID(),
+            residentId: resEj02.id,
+            requestedById: wargaUser.id,
+            letterType: "domisili",
+            purpose: "Persyaratan administrasi perpanjangan rekening pensiun bank.",
+            status: "disetujui_rw",
+            rtApprovedById: ketuaUserId,
+            rtApprovedAt: new Date(now.getTime() - 86400000 * 2),
+            rwApprovedById: rwUser.id,
+            rwApprovedAt: new Date(now.getTime() - 86400000),
+          },
+          {
+            letterNumber: "002/RT27-SHJ/XII/2026",
+            verificationCode: crypto.randomUUID(),
+            residentId: resEa01.id,
+            requestedById: wargaUser.id,
+            letterType: "pengantar_ktp_kk",
+            purpose: "Pembuatan KTP elektronik baru bagi anggota keluarga.",
+            status: "disetujui_rt",
+            rtApprovedById: ketuaUserId,
+            rtApprovedAt: new Date(now.getTime() - 3600000 * 5),
+          },
+          {
+            verificationCode: crypto.randomUUID(),
+            residentId: resEc05.id,
+            requestedById: wargaUser.id,
+            letterType: "keterangan_usaha",
+            purpose: "Pengajuan izin usaha mikro (UMKM) katering rumahan Shojiland.",
+            status: "diajukan",
+          },
+        ],
+      });
+    }
+  }
+
+  const existingGuests = await prisma.guestReport.count();
+  if (existingGuests === 0) {
+    const ej02 = houseMap.get("EJ-02");
+    const wargaUser = await prisma.user.findFirst({ where: { role: "warga" } });
+    if (ej02 && wargaUser) {
+      await prisma.guestReport.create({
+        data: {
+          hostHouseId: ej02.id,
+          reportedById: wargaUser.id,
+          guestName: "Bpk. Slamet Riyadi",
+          guestIdLast4: "0419",
+          originAddress: "Malang, Jawa Timur",
+          arrivalDate: now,
+          expectedDepartureDate: new Date(now.getTime() + 86400000 * 3),
+          purpose: "Silaturahmi keluarga",
+          status: "menginap",
+        },
+      });
+    }
   }
 
   console.log("Seeding 280 rumah (Blok EA–EJ No 01–28) & data dummy lengkap selesai!");

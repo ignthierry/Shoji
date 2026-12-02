@@ -4,6 +4,7 @@
   "private": true,
   "description": "Aplikasi Manajemen Lingkungan RT 27 Perumahan Shojiland (PWA)",
   "scripts": {
+    "postinstall": "prisma generate",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
