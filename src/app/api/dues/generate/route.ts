@@ -72,9 +72,22 @@ export async function POST(request: Request) {
       return cat.amountNormal;
     }
 
+    // Hanya terbitkan tagihan untuk rumah dengan nominal > 0 (rumah ber-KK aktif)
+    const billableHouses = missingHouses.filter(
+      (h) =>
+        categories.reduce((sum, c) => sum + amountForHouse(c, h.duesTier), 0) > 0
+    );
+
+    if (billableHouses.length === 0) {
+      return NextResponse.json({
+        createdCount: 0,
+        message: "Seluruh KK aktif sudah memiliki tagihan untuk periode ini.",
+      });
+    }
+
     // Batch insert tagihan
     await prisma.duesInvoice.createMany({
-      data: missingHouses.map((h) => ({
+      data: billableHouses.map((h) => ({
         houseId: h.id,
         periodYear: year,
         periodMonth: month,
@@ -93,7 +106,7 @@ export async function POST(request: Request) {
       where: {
         periodYear: year,
         periodMonth: month,
-        houseId: { in: missingHouses.map((h) => h.id) },
+        houseId: { in: billableHouses.map((h) => h.id) },
       },
       include: { house: { select: { duesTier: true } } },
     });
