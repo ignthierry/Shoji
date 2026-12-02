@@ -810,7 +810,7 @@ export function IuranClient({
             </div>
 
             {/* Filter Blok & Status */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="pt-4 border-t-2 border-[#F3E8E0] grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="relative">
                 <Search className="w-4 h-4 text-[#CE1F26] absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input

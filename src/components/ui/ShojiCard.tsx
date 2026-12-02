@@ -12,6 +12,8 @@ interface ShojiCardProps extends React.HTMLAttributes<HTMLDivElement> {
 /**
  * Kartu khas RT 27 Shojiland bergaya Curves Soft-Lifted
  * dengan tanda air (watermark) halus logo kamon Perumahan Shojiland.
+ * Tanpa wrapper ekstra agar class layout (space-y-*, flex, grid, gap-*)
+ * bekerja langsung dan presisi pada elemen anak.
  */
 export function ShojiCard({
   children,
@@ -37,22 +39,23 @@ export function ShojiCard({
 
   return (
     <div
-      className={`relative overflow-hidden rounded-[1.75rem] p-5 ${variantClass} ${className}`}
+      className={`relative overflow-hidden rounded-[1.75rem] p-5 [&>*:not([data-shoji-watermark])]:relative [&>*:not([data-shoji-watermark])]:z-10 ${variantClass} ${className}`}
       {...props}
     >
+      {children}
       {watermark && (
         <img
+          data-shoji-watermark="true"
           src="/images/brand/shojiland-crest.png"
           alt=""
           aria-hidden="true"
-          className={`pointer-events-none select-none absolute ${sizeClass} object-contain ${
+          className={`pointer-events-none select-none absolute z-0 !mt-0 ${sizeClass} object-contain ${
             variant === "crimson"
               ? "opacity-[0.14] brightness-0 invert"
               : "opacity-[0.065]"
           }`}
         />
       )}
-      <div className="relative z-10">{children}</div>
     </div>
   );
 }
