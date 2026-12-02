@@ -479,7 +479,7 @@ export function IuranClient({
     visibleTabs.length === 4
       ? "grid-cols-2 sm:grid-cols-4"
       : visibleTabs.length === 3
-      ? "grid-cols-3"
+      ? "grid-cols-1 sm:grid-cols-3"
       : "grid-cols-2";
 
   return (
@@ -546,7 +546,7 @@ export function IuranClient({
 
       {/* Curves Pill Tabs Simetris (hanya tampil jika ada > 1 tab agar tidak ada tombol ganjil) */}
       {visibleTabs.length > 1 && (
-        <div className={`grid ${tabGridClass} gap-2.5`}>
+        <div className={`grid ${tabGridClass} gap-3`}>
           {visibleTabs.map((item) => {
             const active = tab === item.id;
             return (
@@ -554,7 +554,7 @@ export function IuranClient({
                 key={item.id}
                 type="button"
                 onClick={() => setTab(item.id)}
-                className={`min-h-[48px] px-3 py-2.5 rounded-2xl border-2 text-xs sm:text-sm font-black inline-flex items-center justify-center gap-1.5 text-center transition ${
+                className={`min-h-[50px] px-4 py-3 rounded-2xl border-2 text-sm font-black inline-flex items-center justify-center gap-2 text-center transition ${
                   active
                     ? "bg-[#CE1F26] text-white border-[#991319] shadow-md"
                     : "bg-white text-[#5C534B] border-[#EFE2D8] hover:border-[#CE1F26]/40"
@@ -563,9 +563,9 @@ export function IuranClient({
                 {item.icon === "tarif" && (
                   <SlidersHorizontal className="w-4 h-4 shrink-0" />
                 )}
-                <span className="truncate">{item.label}</span>
+                <span>{item.label}</span>
                 {item.badge && item.badge > 0 ? (
-                  <span className="px-1.5 py-0.5 rounded-full bg-[#FEF3C7] text-[#92400E] text-[11px] font-black shrink-0">
+                  <span className="px-2 py-0.5 rounded-full bg-[#FEF3C7] text-[#92400E] text-xs font-black shrink-0">
                     {item.badge}
                   </span>
                 ) : null}
@@ -758,61 +758,61 @@ export function IuranClient({
           TAB 2: REKAP TAGIHAN BLOK EA–EJ (PENGURUS / BENDAHARA)
          ====================================================== */}
       {tab === "rekap" && isStaff && (
-        <div className="space-y-4">
-          <ShojiCard watermark={false} className="p-4 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <select
-                  value={month}
-                  onChange={(e) => {
-                    const m = Number(e.target.value);
-                    setMonth(m);
-                    fetchInvoices(year, m, blokFilter, statusFilter, searchQ);
-                  }}
-                  className="min-h-[42px] px-3 rounded-xl border-2 border-[#E6D5C8] text-sm font-bold bg-white"
-                >
-                  {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
-                    <option key={m} value={m}>
-                      {getNamaBulanID(m)}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  value={year}
-                  onChange={(e) => {
-                    const y = Number(e.target.value);
-                    setYear(y);
-                    fetchInvoices(y, month, blokFilter, statusFilter, searchQ);
-                  }}
-                  className="min-h-[42px] px-3 rounded-xl border-2 border-[#E6D5C8] text-sm font-bold bg-white"
-                >
-                  {[2025, 2026, 2027].map((y) => (
-                    <option key={y} value={y}>
-                      {y}
-                    </option>
-                  ))}
-                </select>
-              </div>
+        <div className="space-y-5">
+          <ShojiCard watermark={false} className="p-5 space-y-4">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <select
+                value={month}
+                onChange={(e) => {
+                  const m = Number(e.target.value);
+                  setMonth(m);
+                  fetchInvoices(year, m, blokFilter, statusFilter, searchQ);
+                }}
+                className="w-full min-h-[46px] px-3.5 rounded-xl border-2 border-[#E6D5C8] text-sm font-bold bg-white"
+              >
+                {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
+                  <option key={m} value={m}>
+                    {getNamaBulanID(m)}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={year}
+                onChange={(e) => {
+                  const y = Number(e.target.value);
+                  setYear(y);
+                  fetchInvoices(y, month, blokFilter, statusFilter, searchQ);
+                }}
+                className="w-full min-h-[46px] px-3.5 rounded-xl border-2 border-[#E6D5C8] text-sm font-bold bg-white"
+              >
+                {[2025, 2026, 2027].map((y) => (
+                  <option key={y} value={y}>
+                    {y}
+                  </option>
+                ))}
+              </select>
 
               {canManage && (
                 <button
                   type="button"
                   disabled={generating}
                   onClick={handleGenerateInvoices}
-                  className="shoji-btn-primary min-h-[42px] px-4 rounded-xl text-xs font-black inline-flex items-center gap-1.5 disabled:opacity-60"
+                  className="col-span-2 shoji-btn-primary w-full min-h-[46px] px-4 rounded-xl text-xs sm:text-sm font-black inline-flex items-center justify-center gap-2 disabled:opacity-60"
                 >
-                  <Sparkles className="w-4 h-4" />
-                  {generating
-                    ? "Menerbitkan..."
-                    : `Terbitkan Tagihan ${periodLabel}`}
+                  <Sparkles className="w-4 h-4 shrink-0" />
+                  <span>
+                    {generating
+                      ? "Menerbitkan..."
+                      : `Terbitkan Tagihan ${periodLabel}`}
+                  </span>
                 </button>
               )}
             </div>
 
             {/* Filter Blok & Status */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="relative">
-                <Search className="w-4 h-4 text-[#CE1F26] absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-[#CE1F26] absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={searchQ}
@@ -823,7 +823,7 @@ export function IuranClient({
                     }
                   }}
                   placeholder="Cari Blok EJ No 02 / nama..."
-                  className="w-full min-h-[42px] pl-9 pr-3 rounded-xl border-2 border-[#E6D5C8] text-sm font-bold"
+                  className="w-full min-h-[46px] pl-10 pr-3.5 rounded-xl border-2 border-[#E6D5C8] text-sm font-bold"
                 />
               </div>
 
@@ -833,7 +833,7 @@ export function IuranClient({
                   setBlokFilter(e.target.value);
                   fetchInvoices(year, month, e.target.value, statusFilter, searchQ);
                 }}
-                className="min-h-[42px] px-3 rounded-xl border-2 border-[#E6D5C8] text-sm font-bold bg-white"
+                className="w-full min-h-[46px] px-3.5 rounded-xl border-2 border-[#E6D5C8] text-sm font-bold bg-white"
               >
                 <option value="SEMUA">Semua Blok (EA–EJ)</option>
                 {blocks.map((b) => (
@@ -849,7 +849,7 @@ export function IuranClient({
                   setStatusFilter(e.target.value);
                   fetchInvoices(year, month, blokFilter, e.target.value, searchQ);
                 }}
-                className="min-h-[42px] px-3 rounded-xl border-2 border-[#E6D5C8] text-sm font-bold bg-white"
+                className="w-full min-h-[46px] px-3.5 rounded-xl border-2 border-[#E6D5C8] text-sm font-bold bg-white"
               >
                 <option value="semua">Semua Status ({summary.totalInvoices})</option>
                 <option value="belum_bayar">
@@ -864,23 +864,23 @@ export function IuranClient({
           </ShojiCard>
 
           {loadingList ? (
-            <div className="space-y-2.5">
+            <div className="space-y-3.5">
               {[1, 2, 3, 4].map((n) => (
                 <div
                   key={n}
-                  className="h-20 rounded-2xl bg-white border-2 border-[#F0E4DB] animate-pulse"
+                  className="h-24 rounded-2xl bg-white border-2 border-[#F0E4DB] animate-pulse"
                 />
               ))}
             </div>
           ) : (
-            <div className="space-y-2.5">
+            <div className="space-y-3.5">
               {invoices.slice(0, 80).map((inv) => {
                 const isUnpaid =
                   inv.status === "belum_bayar" || inv.status === "ditolak";
                 return (
                   <div
                     key={inv.id}
-                    className={`rounded-2xl p-4 border-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                    className={`rounded-2xl p-4 sm:p-5 border-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 ${
                       isUnpaid
                         ? "bg-[#FFF5F5] border-[#FECACA]"
                         : inv.status === "menunggu_verifikasi"
@@ -888,7 +888,7 @@ export function IuranClient({
                         : "bg-white border-[#EFE2D8]"
                     }`}
                   >
-                    <div>
+                    <div className="space-y-1">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="text-base font-black text-[#1E1B18]">
                           {inv.fullAddress}
@@ -901,7 +901,7 @@ export function IuranClient({
                           {STATUS_BADGE[inv.status].label}
                         </span>
                       </div>
-                      <p className="text-xs font-bold text-[#5C534B] mt-0.5">
+                      <p className="text-xs font-bold text-[#5C534B]">
                         {inv.headOfFamilyName} •{" "}
                         <strong className="text-[#1E1B18]">
                           {formatRupiah(inv.totalAmount)}
@@ -914,13 +914,14 @@ export function IuranClient({
                         <button
                           type="button"
                           onClick={() => handleRecordCash(inv)}
-                          className="min-h-[40px] px-3.5 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-black inline-flex items-center gap-1.5"
+                          className="w-full sm:w-auto min-h-[44px] px-4 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-black inline-flex items-center justify-center gap-2 shrink-0"
                         >
-                          <Banknote className="w-4 h-4" /> Catat Tunai (Lunas)
+                          <Banknote className="w-4 h-4 shrink-0" />
+                          <span>Catat Tunai (Lunas)</span>
                         </button>
                       )}
                       {inv.status === "lunas" && (
-                        <span className="text-xs font-extrabold text-[#15803D] inline-flex items-center gap-1">
+                        <span className="text-xs font-extrabold text-[#15803D] inline-flex items-center gap-1.5">
                           <CheckCircle2 className="w-4 h-4" />
                           {inv.paidAt
                             ? new Date(inv.paidAt).toLocaleDateString("id-ID")
@@ -946,19 +947,19 @@ export function IuranClient({
           TAB 3: ANTREAN VERIFIKASI BUKTI BAYAR (BENDAHARA)
          ====================================================== */}
       {tab === "verifikasi" && isStaff && (
-        <div className="space-y-3">
+        <div className="space-y-4">
           {pendingPayments.length === 0 ? (
-            <ShojiCard watermark watermarkSize="md">
+            <ShojiCard watermark watermarkSize="md" className="p-5">
               <ShojiMascot
                 pose="guard"
-                size={90}
+                size={84}
                 mood="happy"
                 message="Mantap! Tidak ada antrean bukti transfer yang menunggu verifikasi saat ini."
               />
             </ShojiCard>
           ) : (
             pendingPayments.map(({ invoice, payment }) => (
-              <ShojiCard key={payment.id} watermark={false} className="p-4 space-y-3">
+              <ShojiCard key={payment.id} watermark={false} className="p-5 space-y-4">
                 <div className="flex items-start justify-between gap-3 flex-wrap">
                   <div>
                     <p className="text-base font-black text-[#1E1B18]">
@@ -1173,22 +1174,22 @@ export function IuranClient({
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: 70, opacity: 0 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md bg-white rounded-[2rem] border-2 border-[#F0E4DB] p-5 shadow-2xl"
+              className="w-full max-w-md max-h-[90dvh] overflow-y-auto bg-white rounded-[2rem] border-2 border-[#F0E4DB] p-6 shadow-2xl"
             >
-              <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center justify-between mb-4">
                 <div>
                   <h2 className="text-lg font-black text-[#1E1B18]">
                     Upload Bukti Bayar
                   </h2>
                   <p className="text-xs font-bold text-[#5C534B]">
                     {payModalInvoice.fullAddress} •{" "}
-                    {formatRupiah(payModalInvoice.totalAmount)}
+                    {formatRupiah(payModalInvoice.totalAmount)} / bln
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setPayModalInvoice(null)}
-                  className="w-9 h-9 rounded-full bg-[#FFF5F0] flex items-center justify-center"
+                  className="w-10 h-10 rounded-full bg-[#FFF5F0] flex items-center justify-center"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -1196,7 +1197,7 @@ export function IuranClient({
 
               <form onSubmit={handleSubmitProof} className="space-y-4">
                 {/* Pilih Jumlah Bulan Bayar Sekaligus (1, 3, 6, 12, atau bebas) */}
-                <div className="rounded-2xl bg-[#FFF8F5] border-2 border-[#F0E0D6] p-3.5 space-y-2.5">
+                <div className="rounded-2xl bg-[#FFF8F5] border-2 border-[#F0E0D6] p-4 space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <label className="text-xs font-extrabold text-[#1E1B18]">
                       Bayar Berapa Bulan Sekaligus?
@@ -1211,17 +1212,17 @@ export function IuranClient({
                           Math.max(1, Math.min(24, Number(e.target.value) || 1))
                         )
                       }
-                      className="w-16 min-h-[34px] px-2 rounded-lg border-2 border-[#CE1F26] bg-white text-center text-sm font-black text-[#CE1F26]"
+                      className="w-16 min-h-[38px] px-2 rounded-xl border-2 border-[#CE1F26] bg-white text-center text-sm font-black text-[#CE1F26]"
                     />
                   </div>
 
-                  <div className="grid grid-cols-4 gap-2">
+                  <div className="grid grid-cols-4 gap-2.5">
                     {[1, 3, 6, 12].map((n) => (
                       <button
                         key={n}
                         type="button"
                         onClick={() => setPayMonthsCount(n)}
-                        className={`min-h-[38px] rounded-xl border-2 text-xs font-black transition ${
+                        className={`min-h-[42px] rounded-xl border-2 text-xs font-black transition ${
                           payMonthsCount === n
                             ? "bg-[#CE1F26] text-white border-[#991319]"
                             : "bg-white text-[#1E1B18] border-[#E6D5C8]"
@@ -1232,7 +1233,7 @@ export function IuranClient({
                     ))}
                   </div>
 
-                  <div className="flex items-center justify-between pt-1 border-t border-[#EFE0D7] text-xs font-bold">
+                  <div className="flex items-center justify-between pt-2 border-t border-[#EFE0D7] text-xs font-bold gap-2">
                     <span className="text-[#5C534B]">
                       {formatMonthRange(
                         payModalInvoice.periodYear,
@@ -1240,19 +1241,19 @@ export function IuranClient({
                         payMonthsCount
                       )}
                     </span>
-                    <span className="text-base font-black text-[#CE1F26]">
+                    <span className="text-base font-black text-[#CE1F26] shrink-0">
                       {formatRupiah(payModalInvoice.totalAmount * payMonthsCount)}
                     </span>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-2 gap-3">
                   {(["transfer", "qris"] as const).map((m) => (
                     <button
                       key={m}
                       type="button"
                       onClick={() => setPayMethod(m)}
-                      className={`min-h-[44px] rounded-xl border-2 text-sm font-black uppercase ${
+                      className={`min-h-[46px] rounded-xl border-2 text-sm font-black uppercase ${
                         payMethod === m
                           ? "bg-[#FDECEC] border-[#CE1F26] text-[#CE1F26]"
                           : "bg-white border-[#E6D5C8] text-[#5C534B]"
