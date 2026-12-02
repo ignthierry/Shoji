@@ -141,6 +141,20 @@ enum GuestStatus {
   sudah_pulang
 }
 
+enum CleaningCategory {
+  rumput_blok
+  pruning
+  musholla
+  fasum
+  kerja_bakti
+  libur
+}
+
+enum ScheduleTaskStatus {
+  terjadwal
+  selesai
+}
+
 enum NotificationType {
   iuran
   surat
@@ -534,6 +548,41 @@ model GuestReport {
   @@index([hostHouseId])
   @@index([status])
   @@map("guest_reports")
+}
+
+// Jadwal Shift Satpam Cluster E per bulan (P = Pagi 07-19, M = Malam 19-07, O = Off)
+model SecurityGuardShift {
+  id           Int      @id @default(autoincrement())
+  clusterName  String   @default("CLUSTER E") @map("cluster_name") @db.VarChar(40)
+  guardName    String   @map("guard_name") @db.VarChar(120)
+  phone        String   @db.VarChar(25)
+  periodYear   Int      @map("period_year")
+  periodMonth  Int      @map("period_month")
+  /// JSON array berisi 28-31 kode shift: "P" | "M" | "O" untuk tanggal 1..akhir bulan
+  dailyShifts  Json     @map("daily_shifts")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@unique([clusterName, guardName, periodYear, periodMonth])
+  @@index([periodYear, periodMonth])
+  @@map("security_guard_shifts")
+}
+
+// Jadwal Kebersihan, Pemotongan Rumput Blok EA-EJ, Musholla & Fasum Cluster E
+model CleaningSchedule {
+  id           Int                @id @default(autoincrement())
+  scheduleDate DateTime           @map("schedule_date") @db.Date
+  category     CleaningCategory   @default(rumput_blok)
+  officerName  String             @map("officer_name") @db.VarChar(120)
+  areaLabel    String             @map("area_label") @db.VarChar(160)
+  notes        String?            @db.Text
+  status       ScheduleTaskStatus @default(terjadwal)
+  createdAt    DateTime           @default(now()) @map("created_at")
+  updatedAt    DateTime           @updatedAt @map("updated_at")
+
+  @@index([scheduleDate])
+  @@index([category])
+  @@map("cleaning_schedules")
 }
 
 // ============================================================

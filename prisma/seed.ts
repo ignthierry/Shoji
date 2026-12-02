@@ -823,6 +823,149 @@ async function main() {
     }
   }
 
+  // 13. Jadwal Jaga Security Cluster E — Desember 2026 (Sesuai PDF Estate Management Shojiland)
+  const build31Shifts = (cycle: Array<"P" | "M" | "O">): string[] =>
+    Array.from({ length: 31 }, (_, i) => cycle[i % cycle.length]);
+
+  const clusterEGuards = [
+    {
+      guardName: "HENRI",
+      phone: "0895-4020-91125",
+      dailyShifts: build31Shifts(["O", "O", "P", "P", "M", "M"]),
+    },
+    {
+      guardName: "AHMAD ISTIFAN",
+      phone: "0838-9194-5273",
+      dailyShifts: build31Shifts(["P", "P", "M", "M", "O", "O"]),
+    },
+    {
+      guardName: "YONATAN PANDIE",
+      phone: "0812-3695-5507",
+      dailyShifts: build31Shifts(["M", "M", "O", "O", "P", "P"]),
+    },
+  ];
+
+  for (const g of clusterEGuards) {
+    await prisma.securityGuardShift.upsert({
+      where: {
+        clusterName_guardName_periodYear_periodMonth: {
+          clusterName: "CLUSTER E",
+          guardName: g.guardName,
+          periodYear: 2026,
+          periodMonth: 12,
+        },
+      },
+      update: { phone: g.phone, dailyShifts: g.dailyShifts },
+      create: {
+        clusterName: "CLUSTER E",
+        guardName: g.guardName,
+        phone: g.phone,
+        periodYear: 2026,
+        periodMonth: 12,
+        dailyShifts: g.dailyShifts,
+      },
+    });
+  }
+
+  // 14. Jadwal Kebersihan, Pemotongan Rumput, Musholla & Fasum Cluster E — Desember 2026
+  const existingCleaning = await prisma.cleaningSchedule.count();
+  if (existingCleaning === 0) {
+    await prisma.cleaningSchedule.createMany({
+      data: [
+        {
+          scheduleDate: new Date(2026, 11, 3),
+          category: "pruning",
+          officerName: "Pak Aan",
+          areaLabel: "PRUNING CLUSTER E",
+          notes: "Pemangkasan tanaman & kerapian jalur hijau Cluster E",
+        },
+        {
+          scheduleDate: new Date(2026, 11, 4),
+          category: "musholla",
+          officerName: "Tim Cluster E (Yasin - Fajar)",
+          areaLabel: "Pembersihan Musholla Shojiland",
+          notes: "Jadwal rutin Jum'at bersih Musholla oleh Tim Cluster E",
+        },
+        {
+          scheduleDate: new Date(2026, 11, 5),
+          category: "kerja_bakti",
+          officerName: "Pak Aan & Tim Estate",
+          areaLabel: "Kerja Bakti Lingkungan Cluster E",
+          notes: "Kebersihan saluran & lingkungan bersama",
+        },
+        {
+          scheduleDate: new Date(2026, 11, 16),
+          category: "rumput_blok",
+          officerName: "Pak Aan",
+          areaLabel: "Blok EI – EJ",
+          notes: "Pemotongan rumput & pembersihan bahu jalan Blok EI sampai EJ",
+        },
+        {
+          scheduleDate: new Date(2026, 11, 17),
+          category: "rumput_blok",
+          officerName: "Pak Aan",
+          areaLabel: "Blok EG – EH",
+          notes: "Pemotongan rumput & pembersihan bahu jalan Blok EG sampai EH",
+        },
+        {
+          scheduleDate: new Date(2026, 11, 18),
+          category: "rumput_blok",
+          officerName: "Pak Aan",
+          areaLabel: "Blok EE – EF",
+          notes: "Pemotongan rumput & pembersihan bahu jalan Blok EE sampai EF",
+        },
+        {
+          scheduleDate: new Date(2026, 11, 19),
+          category: "rumput_blok",
+          officerName: "Pak Aan",
+          areaLabel: "Blok EC – ED",
+          notes: "Pemotongan rumput & pembersihan bahu jalan Blok EC sampai ED",
+        },
+        {
+          scheduleDate: new Date(2026, 11, 21),
+          category: "rumput_blok",
+          officerName: "Pak Aan",
+          areaLabel: "Blok EA – EB & Area Cluster E",
+          notes: "Pemotongan rumput lanjutan area Blok EA – EB",
+        },
+        {
+          scheduleDate: new Date(2026, 11, 23),
+          category: "fasum",
+          officerName: "Tim Maintenance Estate Management",
+          areaLabel: "Maintenance Musholla (23–25 Des)",
+          notes: "Perawatan sarana prasarana Musholla Shojiland",
+        },
+        {
+          scheduleDate: new Date(2026, 11, 25),
+          category: "libur",
+          officerName: "Estate Management Shojiland",
+          areaLabel: "LIBUR NATAL",
+          notes: "Petugas kebersihan libur Hari Raya Natal (Security tetap siaga 24 jam)",
+        },
+        {
+          scheduleDate: new Date(2026, 11, 26),
+          category: "fasum",
+          officerName: "Tim Maintenance Estate Management",
+          areaLabel: "Maintenance Pos Security Cluster E (26–31 Des)",
+          notes: "Pemeliharaan seluruh Pos Security Shojiland termasuk Pos Cluster E",
+        },
+        {
+          scheduleDate: new Date(2026, 11, 31),
+          category: "libur",
+          officerName: "Estate Management Shojiland",
+          areaLabel: "LIBUR TAHUN BARU",
+          notes: "Petugas kebersihan libur Tahun Baru (Security tetap siaga 24 jam)",
+        },
+      ],
+    });
+  }
+
+  // Perbarui nomor darurat pos security ke kontak resmi pelaporan Estate Management jika masih default lama
+  await prisma.rtSetting.updateMany({
+    where: { securityPhone: "081127002727" },
+    data: { securityPhone: "081511014498" },
+  });
+
   console.log("Seeding 280 rumah (Blok EA–EJ No 01–28) & data dummy lengkap selesai!");
 }
 

@@ -8,10 +8,25 @@ export default async function KeamananPage() {
   const user = await getSessionUser();
   if (!user) redirect("/login");
 
+  const now = new Date();
+  const periodYear = now.getFullYear();
+  const periodMonth = now.getMonth() + 1;
   const isStaff = user.role !== "warga";
-  const canManagePatrol = canManageResidents(user.role);
+  const canManage = canManageResidents(user.role);
 
-  const [patrols, guests, houses] = await Promise.all([
+  const [guards, cleaning, patrols, guests, houses] = await Promise.all([
+    prisma.securityGuardShift.findMany({
+      where: {
+        clusterName: "CLUSTER E",
+        periodYear,
+        periodMonth,
+      },
+      orderBy: { id: "asc" },
+    }),
+    prisma.cleaningSchedule.findMany({
+      orderBy: [{ scheduleDate: "asc" }, { id: "asc" }],
+      take: 60,
+    }),
     prisma.patrolSchedule.findMany({
       orderBy: [{ patrolDate: "desc" }, { id: "desc" }],
       take: 30,
@@ -29,7 +44,7 @@ export default async function KeamananPage() {
         reportedBy: { select: { fullName: true } },
       },
     }),
-    canManagePatrol
+    canManage
       ? prisma.house.findMany({
           orderBy: [{ blok: "asc" }, { noRumah: "asc" }],
           select: { id: true, fullAddress: true },
@@ -44,9 +59,32 @@ export default async function KeamananPage() {
 
   return (
     <KeamananClient
-      canManagePatrol={canManagePatrol}
+      canManage={canManage}
+      todayDayOfMonth={now.getDate()}
+      periodYear={periodYear}
+      periodMonth={periodMonth}
       defaultHouseId={user.houseId}
       houseOptions={houses}
+      initialGuards={guards.map((g) => ({
+        id: g.id,
+        clusterName: g.clusterName,
+        guardName: g.guardName,
+        phone: g.phone,
+        periodYear: g.periodYear,
+        periodMonth: g.periodMonth,
+        dailyShifts: Array.isArray(g.dailyShifts)
+          ? (g.dailyShifts as string[])
+          : [],
+      }))}
+      initialCleaning={cleaning.map((c) => ({
+        id: c.id,
+        scheduleDate: c.scheduleDate.toISOString(),
+        category: c.category,
+        officerName: c.officerName,
+        areaLabel: c.areaLabel,
+        notes: c.notes,
+        status: c.status,
+      }))}
       initialPatrols={patrols.map((p) => ({
         id: p.id,
         patrolDate: p.patrolDate.toISOString(),
