@@ -19,6 +19,12 @@ import {
 } from "lucide-react";
 import { ShojiCard } from "@/components/ui/ShojiCard";
 import { ShojiMascot } from "@/components/mascot/ShojiMascot";
+import {
+  ConfirmDialog,
+  ActionToast,
+  type ConfirmDialogConfig,
+  type ActionToastState,
+} from "@/components/ui/ConfirmDialog";
 import { formatRupiah, getNamaBulanID } from "@/lib/format";
 import type { SessionUser } from "@/lib/roles";
 
@@ -194,6 +200,8 @@ export function IuranClient({
   // Generate tagihan bulanan
   const [generating, setGenerating] = useState(false);
   const [actionBanner, setActionBanner] = useState<string | null>(null);
+  const [confirmCfg, setConfirmCfg] = useState<ConfirmDialogConfig | null>(null);
+  const [toast, setToast] = useState<ActionToastState | null>(null);
 
   // Master tarif iuran
   const [categories, setCategories] =
@@ -381,33 +389,94 @@ export function IuranClient({
     }
   };
 
-  // Bendahara verifikasi bukti transfer
-  const handleVerifyPayment = async (
+  // Bendahara / Ketua RT / RW verifikasi bukti transfer (dengan dialog konfirmasi & toast)
+  const handleVerifyPayment = (
     paymentId: number,
     decision: "approved" | "rejected"
   ) => {
-    let rejectionReason: string | undefined;
-    if (decision === "rejected") {
-      const input = window.prompt(
-        "Masukkan alasan penolakan (akan dikirim ke warga):",
-        "Nominal transfer belum sesuai / foto buram"
-      );
-      if (input === null) return;
-      rejectionReason = input;
+    const matched = invoices
+      .flatMap((inv) => inv.payments.map((p) => ({ inv, p })))
+      .find((x) => x.p.id === paymentId);
+    const detailText = matched
+      ? `${matched.inv.fullAddress} (${matched.inv.headOfFamilyName}) • ${formatRupiah(
+          matched.p.amountPaid
+        )} via ${matched.p.paymentMethod.toUpperCase()}`
+      : `ID Pembayaran #${paymentId}`;
+
+    if (decision === "approved") {
+      setConfirmCfg({
+        title: "Setujui & Tandai Lunas?",
+        description:
+          "Pastikan dana transfer sudah masuk ke rekening Kas RT 27. Saldo Buku Kas akan otomatis bertambah.",
+        detail: detailText,
+        confirmLabel: "Ya, Setujui Lunas",
+        variant: "approve",
+        onConfirm: async () => {
+          const res = await fetch(`/api/dues/payments/${paymentId}/verify`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ decision: "approved" }),
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            setToast({
+              type: "error",
+              title: "Gagal Memverifikasi Pembayaran",
+              message: data.error ?? "Terjadi kesalahan saat verifikasi.",
+            });
+          } else {
+            setActionBanner(data.message);
+            setToast({
+              type: "success",
+              title: "Pembayaran Berhasil Disetujui!",
+              message:
+                data.message ??
+                `${detailText} telah ditandai LUNAS dan masuk Buku Kas.`,
+            });
+            await fetchInvoices(year, month, blokFilter, statusFilter, searchQ);
+          }
+        },
+      });
+      return;
     }
 
-    const res = await fetch(`/api/dues/payments/${paymentId}/verify`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ decision, rejectionReason }),
+    setConfirmCfg({
+      title: "Tolak Bukti Pembayaran?",
+      description:
+        "Masukkan alasan penolakan yang jelas agar warga dapat mengunggah ulang bukti yang benar.",
+      detail: detailText,
+      confirmLabel: "Ya, Tolak Bukti",
+      variant: "danger",
+      input: {
+        label: "Alasan Penolakan",
+        placeholder: "Contoh: Nominal transfer belum sesuai / foto buram",
+        defaultValue: "Nominal transfer belum sesuai / foto buram",
+        required: true,
+      },
+      onConfirm: async (rejectionReason) => {
+        const res = await fetch(`/api/dues/payments/${paymentId}/verify`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ decision: "rejected", rejectionReason }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          setToast({
+            type: "error",
+            title: "Gagal Menolak Bukti",
+            message: data.error ?? "Terjadi kesalahan saat menolak pembayaran.",
+          });
+        } else {
+          setActionBanner(data.message);
+          setToast({
+            type: "rejected",
+            title: "Bukti Pembayaran Berhasil Ditolak",
+            message: `Bukti untuk ${detailText} telah ditolak dengan catatan.`,
+          });
+          await fetchInvoices(year, month, blokFilter, statusFilter, searchQ);
+        }
+      },
     });
-    const data = await res.json();
-    if (!res.ok) {
-      alert(data.error ?? "Gagal memverifikasi pembayaran.");
-    } else {
-      setActionBanner(data.message);
-      await fetchInvoices(year, month, blokFilter, statusFilter, searchQ);
-    }
   };
 
   // Simpan perubahan tarif kategori
@@ -484,6 +553,8 @@ export function IuranClient({
 
   return (
     <div className="space-y-6">
+      <ActionToast toast={toast} onClose={() => setToast(null)} />
+      <ConfirmDialog config={confirmCfg} onClose={() => setConfirmCfg(null)} />
       {/* Header + Progress Kolektibilitas */}
       <ShojiCard watermark watermarkSize="lg" className="p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">

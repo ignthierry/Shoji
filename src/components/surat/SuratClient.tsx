@@ -14,6 +14,12 @@ import {
   X,
 } from "lucide-react";
 import { ShojiCard } from "@/components/ui/ShojiCard";
+import {
+  ConfirmDialog,
+  ActionToast,
+  type ConfirmDialogConfig,
+  type ActionToastState,
+} from "@/components/ui/ConfirmDialog";
 import { ShojiMascot } from "@/components/mascot/ShojiMascot";
 
 export type LetterTypeValue =
@@ -112,6 +118,8 @@ export function SuratClient({
   );
   const [letters, setLetters] = useState<LetterRow[]>(initialLetters);
   const [banner, setBanner] = useState<string | null>(null);
+  const [confirmCfg, setConfirmCfg] = useState<ConfirmDialogConfig | null>(null);
+  const [toast, setToast] = useState<ActionToastState | null>(null);
 
   // Form pengajuan surat baru
   const [selectedResidentId, setSelectedResidentId] = useState<string>(
@@ -166,32 +174,92 @@ export function SuratClient({
     }
   };
 
-  const handleDecision = async (
+  const handleDecision = (
     letter: LetterRow,
     decision: "approve" | "reject"
   ) => {
-    let rejectionReason: string | undefined;
-    if (decision === "reject") {
-      const reason = window.prompt(
-        `Tuliskan alasan penolakan surat untuk ${letter.residentName}:`,
-        "Keperluan surat kurang jelas, mohon dilengkapi."
-      );
-      if (reason === null) return;
-      rejectionReason = reason;
+    const typeLabel = LETTER_LABELS[letter.letterType] ?? letter.letterType;
+    const isRwStage = letter.status === "disetujui_rt";
+
+    if (decision === "approve") {
+      setConfirmCfg({
+        title: isRwStage
+          ? "Sahkan Surat Pengantar (RW 06)?"
+          : "Setujui Surat Pengantar (RT 27)?",
+        description: isRwStage
+          ? "Setelah disahkan RW 06, surat PDF berstempel digital & QR Code langsung dapat dicetak oleh warga."
+          : "Setelah disetujui RT 27, nomor surat resmi akan diterbitkan otomatis dan diteruskan ke RW 06.",
+        detail: `${typeLabel} • ${letter.residentName} (${letter.houseAddress}) — Keperluan: ${letter.purpose}`,
+        confirmLabel: isRwStage ? "Ya, Sahkan RW 06" : "Ya, Setujui RT 27",
+        variant: "approve",
+        onConfirm: async () => {
+          const res = await fetch(`/api/letters/${letter.id}/approve`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ decision: "approve" }),
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            setToast({
+              type: "error",
+              title: "Gagal Menyetujui Surat",
+              message: data.error ?? "Terjadi kesalahan saat memproses surat.",
+            });
+          } else {
+            setBanner(data.message);
+            setToast({
+              type: "success",
+              title: isRwStage
+                ? "Surat Berhasil Disahkan RW 06!"
+                : "Surat Berhasil Disetujui RT 27!",
+              message:
+                data.message ??
+                `${typeLabel} untuk ${letter.residentName} telah diproses.`,
+            });
+            await reloadLetters();
+          }
+        },
+      });
+      return;
     }
 
-    const res = await fetch(`/api/letters/${letter.id}/approve`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ decision, rejectionReason }),
+    setConfirmCfg({
+      title: "Tolak Pengajuan Surat?",
+      description:
+        "Tuliskan alasan penolakan yang jelas agar warga dapat memperbaiki pengajuannya.",
+      detail: `${typeLabel} • ${letter.residentName} (${letter.houseAddress})`,
+      confirmLabel: "Ya, Tolak Surat",
+      variant: "danger",
+      input: {
+        label: "Alasan Penolakan",
+        placeholder: "Contoh: Keperluan surat kurang jelas, mohon dilengkapi.",
+        defaultValue: "Keperluan surat kurang jelas, mohon dilengkapi.",
+        required: true,
+      },
+      onConfirm: async (rejectionReason) => {
+        const res = await fetch(`/api/letters/${letter.id}/approve`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ decision: "reject", rejectionReason }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          setToast({
+            type: "error",
+            title: "Gagal Menolak Surat",
+            message: data.error ?? "Terjadi kesalahan saat memproses surat.",
+          });
+        } else {
+          setBanner(data.message);
+          setToast({
+            type: "rejected",
+            title: "Pengajuan Surat Berhasil Ditolak",
+            message: `${typeLabel} atas nama ${letter.residentName} telah ditolak.`,
+          });
+          await reloadLetters();
+        }
+      },
     });
-    const data = await res.json();
-    if (!res.ok) {
-      alert(data.error ?? "Gagal memproses surat.");
-    } else {
-      setBanner(data.message);
-      await reloadLetters();
-    }
   };
 
   // Antrean surat sesuai peran peninjau
@@ -209,6 +277,8 @@ export function SuratClient({
 
   return (
     <div className="space-y-6">
+      <ActionToast toast={toast} onClose={() => setToast(null)} />
+      <ConfirmDialog config={confirmCfg} onClose={() => setConfirmCfg(null)} />
       {/* Hero Header */}
       <ShojiCard watermark watermarkSize="lg" className="p-5 sm:p-6 space-y-5">
         <div>

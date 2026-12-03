@@ -24,6 +24,12 @@ import {
   Users,
 } from "lucide-react";
 import { ShojiCard } from "@/components/ui/ShojiCard";
+import {
+  ConfirmDialog,
+  ActionToast,
+  type ConfirmDialogConfig,
+  type ActionToastState,
+} from "@/components/ui/ConfirmDialog";
 import { useElderlyMode } from "@/context/ElderlyModeContext";
 import { ROLE_LABELS, type SessionUser } from "@/lib/roles";
 
@@ -103,6 +109,8 @@ export function SettingsClient({
   };
 
   const [activeTab, setActiveTab] = useState<SettingsTab>(resolveInitialTab);
+  const [confirmCfg, setConfirmCfg] = useState<ConfirmDialogConfig | null>(null);
+  const [toast, setToast] = useState<ActionToastState | null>(null);
 
   // State Master Pengaturan RT 27
   const [rtForm, setRtForm] = useState<RtSettingsData>(
@@ -335,66 +343,144 @@ export function SettingsClient({
     }
   };
 
-  const handleResetPin = async (target: ManagedUserItem) => {
-    const nextPin = window.prompt(
-      `Masukkan PIN baru (6 angka) untuk ${target.fullName}:`,
-      "123456"
-    );
-    if (!nextPin) return;
-    if (!/^\d{6}$/.test(nextPin)) {
-      alert("PIN harus terdiri dari tepat 6 angka.");
-      return;
-    }
-
-    const res = await fetch("/api/auth/users", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ userId: target.id, resetPin: nextPin }),
+  const handleResetPin = (target: ManagedUserItem) => {
+    setConfirmCfg({
+      title: "Reset PIN Akun Warga",
+      description:
+        "Masukkan PIN baru (6 angka) untuk mengganti PIN login akun ini.",
+      detail: `${target.fullName} • ${target.phone}${
+        target.houseAddress ? ` • ${target.houseAddress}` : ""
+      }`,
+      confirmLabel: "Simpan PIN Baru",
+      variant: "warning",
+      input: {
+        label: "PIN Baru (6 Angka)",
+        placeholder: "Contoh: 123456",
+        defaultValue: "123456",
+        inputMode: "numeric",
+        maxLength: 6,
+        required: true,
+      },
+      onConfirm: async (nextPin) => {
+        const res = await fetch("/api/auth/users", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ userId: target.id, resetPin: nextPin }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          setToast({
+            type: "error",
+            title: "Gagal Reset PIN",
+            message: data.error ?? "Terjadi kesalahan saat mereset PIN.",
+          });
+        } else {
+          setToast({
+            type: "success",
+            title: "PIN Berhasil Direset",
+            message: `PIN untuk ${target.fullName} telah diperbarui ke ${nextPin}.`,
+          });
+        }
+      },
     });
-    const data = await res.json();
-    if (!res.ok) {
-      alert(data.error ?? "Gagal reset PIN.");
-    } else {
-      alert(`PIN ${target.fullName} berhasil direset ke ${nextPin}.`);
-    }
   };
 
-  const handleToggleActive = async (target: ManagedUserItem) => {
-    const res = await fetch("/api/auth/users", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ userId: target.id, isActive: !target.isActive }),
+  const handleToggleActive = (target: ManagedUserItem) => {
+    const isPending = isPendingAccount(target);
+    const willActivate = !target.isActive;
+
+    setConfirmCfg({
+      title: isPending
+        ? "Setujui & Aktifkan Akun Warga?"
+        : willActivate
+        ? "Aktifkan Kembali Akun?"
+        : "Nonaktifkan Akun Ini?",
+      description: isPending
+        ? "Pastikan nama dan blok rumah sesuai dengan warga RT 27 sebelum mengaktifkan akun."
+        : willActivate
+        ? "Akun ini akan dapat kembali login dan menggunakan layanan RT 27."
+        : "Akun yang dinonaktifkan tidak dapat login hingga diaktifkan kembali oleh pengurus.",
+      detail: `${target.fullName} (${ROLE_LABELS[target.role]}) • ${target.phone}${
+        target.houseAddress ? ` • ${target.houseAddress}` : ""
+      }`,
+      confirmLabel: isPending
+        ? "Ya, Setujui & Aktifkan"
+        : willActivate
+        ? "Ya, Aktifkan"
+        : "Ya, Nonaktifkan",
+      variant: willActivate ? "approve" : "danger",
+      onConfirm: async () => {
+        const res = await fetch("/api/auth/users", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ userId: target.id, isActive: willActivate }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          setToast({
+            type: "error",
+            title: "Gagal Mengubah Status Akun",
+            message: data.error ?? "Terjadi kesalahan saat memperbarui akun.",
+          });
+        } else {
+          setUsers((prev) =>
+            prev.map((u) =>
+              u.id === target.id ? { ...u, isActive: data.user.isActive } : u
+            )
+          );
+          setToast({
+            type: willActivate ? "success" : "rejected",
+            title: isPending
+              ? "Akun Warga Berhasil Disetujui!"
+              : willActivate
+              ? "Akun Berhasil Diaktifkan"
+              : "Akun Berhasil Dinonaktifkan",
+            message: `${target.fullName}${
+              target.houseAddress ? ` (${target.houseAddress})` : ""
+            } ${
+              willActivate
+                ? "sekarang sudah dapat login ke aplikasi RT 27."
+                : "telah dinonaktifkan."
+            }`,
+          });
+          router.refresh();
+        }
+      },
     });
-    const data = await res.json();
-    if (!res.ok) {
-      alert(data.error ?? "Gagal mengubah status akun.");
-    } else {
-      setUsers((prev) =>
-        prev.map((u) =>
-          u.id === target.id ? { ...u, isActive: data.user.isActive } : u
-        )
-      );
-      router.refresh();
-    }
   };
 
-  const handleRejectPending = async (target: ManagedUserItem) => {
-    const ok = window.confirm(
-      `Tolak dan hapus pendaftaran atas nama ${target.fullName} (${
-        target.houseAddress ?? target.phone
-      })?`
-    );
-    if (!ok) return;
-    const res = await fetch(`/api/auth/users?userId=${target.id}`, {
-      method: "DELETE",
+  const handleRejectPending = (target: ManagedUserItem) => {
+    setConfirmCfg({
+      title: "Tolak Pendaftaran Warga?",
+      description:
+        "Data pendaftaran akun ini akan ditolak dan dihapus dari antrean aktivasi RT 27.",
+      detail: `${target.fullName} • ${
+        target.houseAddress ?? "Alamat belum ditautkan"
+      } • ${target.phone}`,
+      confirmLabel: "Ya, Tolak & Hapus",
+      variant: "danger",
+      onConfirm: async () => {
+        const res = await fetch(`/api/auth/users?userId=${target.id}`, {
+          method: "DELETE",
+        });
+        if (res.ok) {
+          setUsers((prev) => prev.filter((u) => u.id !== target.id));
+          setToast({
+            type: "rejected",
+            title: "Pendaftaran Berhasil Ditolak",
+            message: `Pengajuan akun atas nama ${target.fullName} telah dihapus dari antrean.`,
+          });
+          router.refresh();
+        } else {
+          const data = await res.json();
+          setToast({
+            type: "error",
+            title: "Gagal Menolak Pendaftaran",
+            message: data.error ?? "Terjadi kesalahan saat menghapus antrean.",
+          });
+        }
+      },
     });
-    if (res.ok) {
-      setUsers((prev) => prev.filter((u) => u.id !== target.id));
-      router.refresh();
-    } else {
-      const data = await res.json();
-      alert(data.error ?? "Gagal menolak pendaftaran.");
-    }
   };
 
   // Susun daftar tab secara dinamis & simetris
@@ -437,6 +523,8 @@ export function SettingsClient({
 
   return (
     <div className="space-y-5">
+      <ActionToast toast={toast} onClose={() => setToast(null)} />
+      <ConfirmDialog config={confirmCfg} onClose={() => setConfirmCfg(null)} />
       {/* Header Ringkas Profil Akun Aktif */}
       <ShojiCard watermark watermarkSize="md" className="p-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
