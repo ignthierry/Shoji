@@ -178,7 +178,7 @@ export function SuratClient({
     letter: LetterRow,
     decision: "approve" | "reject"
   ) => {
-    const typeLabel = LETTER_LABELS[letter.letterType] ?? letter.letterType;
+    const typeLabel = LETTER_LABEL_MAP[letter.letterType] ?? letter.letterType;
     const isRwStage = letter.status === "disetujui_rt";
 
     if (decision === "approve") {
