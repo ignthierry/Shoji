@@ -25,3 +25,6 @@ pnpm-debug.log*
 Thumbs.db
 *.tsbuildinfo
 next-env.d.ts
+
+# Cache script deploy lokal
+/.deploy-cache/
