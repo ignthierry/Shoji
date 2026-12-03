@@ -28,6 +28,7 @@ import { InteractiveMascotHero } from "@/components/mascot/InteractiveMascotHero
 import { HomeInfoFeed } from "@/components/home/HomeInfoFeed";
 import { ClusterEScheduleCard } from "@/components/home/ClusterEScheduleCard";
 import { AdminNotificationDashboard } from "@/components/home/AdminNotificationDashboard";
+import { BendaharaNotificationDashboard } from "@/components/home/BendaharaNotificationDashboard";
 
 export default async function DashboardPage() {
   const user = await getSessionUser();
@@ -37,6 +38,7 @@ export default async function DashboardPage() {
   const currentYear = now.getFullYear();
   const currentMonth = now.getMonth() + 1;
   const isRtRw = user.role === "ketua_rt" || user.role === "admin_rw";
+  const isBendahara = user.role === "bendahara";
   const letterStatusFilter =
     user.role === "admin_rw" ? "disetujui_rt" : "diajukan";
 
@@ -57,6 +59,7 @@ export default async function DashboardPage() {
     pendingLettersRaw,
     pendingPaymentsCount,
     newComplaintsCount,
+    pendingPaymentsListRaw,
   ] = await Promise.all([
     prisma.house.count(),
     prisma.resident.count({ where: { residencyStatus: "aktif" } }),
@@ -172,6 +175,29 @@ export default async function DashboardPage() {
           where: { status: "baru" },
         })
       : Promise.resolve(0),
+    isBendahara
+      ? prisma.duesPayment.findMany({
+          where: { verificationStatus: "pending" },
+          orderBy: { createdAt: "desc" },
+          take: 10,
+          select: {
+            id: true,
+            amountPaid: true,
+            paymentMethod: true,
+            proofImageUrl: true,
+            notes: true,
+            createdAt: true,
+            submittedBy: { select: { fullName: true } },
+            invoice: {
+              select: {
+                periodMonth: true,
+                periodYear: true,
+                house: { select: { fullAddress: true } },
+              },
+            },
+          },
+        })
+      : Promise.resolve([]),
   ]);
 
   const todayIdx = now.getDate() - 1;
@@ -205,6 +231,14 @@ export default async function DashboardPage() {
     } else {
       mascotMood = "happy";
       mascotMessage = `${greeting}, ${user.fullName}! Semua antrean aktivasi akun & surat RT 27 / RW 06 sudah beres.`;
+    }
+  } else if (isBendahara) {
+    if (pendingPaymentsListRaw.length > 0) {
+      mascotMood = "alert";
+      mascotMessage = `${greeting}, ${user.fullName}! Ada ${pendingPaymentsListRaw.length} bukti pembayaran warga yang menunggu verifikasi Anda hari ini.`;
+    } else {
+      mascotMood = "happy";
+      mascotMessage = `${greeting}, ${user.fullName}! Semua bukti pembayaran iuran warga sudah terverifikasi rapi.`;
     }
   } else if (myInvoice && myInvoice.status === "belum_bayar") {
     mascotMood = "alert";
@@ -387,6 +421,26 @@ export default async function DashboardPage() {
           }))}
           pendingPaymentsCount={pendingPaymentsCount}
           newComplaintsCount={newComplaintsCount}
+        />
+      )}
+
+      {/* Dashboard Notifikasi & Validasi Cepat Khusus Bendahara RT 27 */}
+      {isBendahara && (
+        <BendaharaNotificationDashboard
+          initialPendingPayments={pendingPaymentsListRaw.map((p) => ({
+            id: p.id,
+            houseAddress: p.invoice.house.fullAddress,
+            submittedByName: p.submittedBy.fullName,
+            amountPaid: p.amountPaid,
+            paymentMethod: p.paymentMethod,
+            periodMonth: p.invoice.periodMonth,
+            periodYear: p.invoice.periodYear,
+            proofImageUrl: p.proofImageUrl,
+            notes: p.notes,
+            createdAt: p.createdAt.toISOString(),
+          }))}
+          unpaidInvoicesCount={pendingInvoicesCount}
+          periodeLabel={periodeLabel}
         />
       )}
 
