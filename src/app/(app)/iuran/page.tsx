@@ -4,9 +4,17 @@ import { canManageDues, getSessionUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { IuranClient } from "@/components/iuran/IuranClient";
 
-export default async function IuranPage() {
+export default async function IuranPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string; status?: string }>;
+}) {
   const user = await getSessionUser();
   if (!user) redirect("/login");
+
+  const resolvedParams = await searchParams;
+  const initialTab = resolvedParams?.tab ?? null;
+  const initialStatusFilter = resolvedParams?.status ?? null;
 
   const now = new Date();
   const year = now.getFullYear();
@@ -170,6 +178,8 @@ export default async function IuranPage() {
       }}
       initialCategories={categories}
       blocks={blockGroups.map((b) => b.blok)}
+      initialTab={initialTab}
+      initialStatusFilter={initialStatusFilter}
     />
   );
 }

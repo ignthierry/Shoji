@@ -110,6 +110,8 @@ interface IuranClientProps {
   initialSummary: DuesSummary;
   initialCategories: DuesCategoryItem[];
   blocks: string[];
+  initialTab?: string | null;
+  initialStatusFilter?: string | null;
 }
 
 const STATUS_BADGE: Record<
@@ -145,16 +147,33 @@ export function IuranClient({
   initialSummary,
   initialCategories,
   blocks,
+  initialTab,
+  initialStatusFilter,
 }: IuranClientProps) {
+  const resolveTab = (): "saya" | "rekap" | "verifikasi" | "tarif" => {
+    if (initialTab === "verifikasi" && isStaff) return "verifikasi";
+    if (initialTab === "rekap" && isStaff) return "rekap";
+    if (initialTab === "tarif" && canManage) return "tarif";
+    if (initialTab === "saya" && user.houseId) return "saya";
+    return isStaff ? "rekap" : "saya";
+  };
+
   const [tab, setTab] = useState<"saya" | "rekap" | "verifikasi" | "tarif">(
-    isStaff && !initialMyInvoice ? "rekap" : isStaff ? "rekap" : "saya"
+    resolveTab
   );
 
   // Periode & filter admin
   const [year, setYear] = useState(initialYear);
   const [month, setMonth] = useState(initialMonth);
   const [blokFilter, setBlokFilter] = useState("SEMUA");
-  const [statusFilter, setStatusFilter] = useState("semua");
+  const [statusFilter, setStatusFilter] = useState(
+    initialStatusFilter &&
+      ["belum_bayar", "lunas", "menunggu_verifikasi", "ditolak"].includes(
+        initialStatusFilter
+      )
+      ? initialStatusFilter
+      : "semua"
+  );
   const [searchQ, setSearchQ] = useState("");
   const [invoices, setInvoices] = useState<DuesInvoiceRow[]>(initialInvoices);
   const [summary, setSummary] = useState<DuesSummary>(initialSummary);

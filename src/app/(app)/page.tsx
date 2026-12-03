@@ -59,7 +59,9 @@ export default async function DashboardPage() {
     pendingLettersRaw,
     pendingPaymentsCount,
     newComplaintsCount,
-    pendingPaymentsListRaw,
+    bendaharaPendingAgg,
+    bendaharaUnpaidCount,
+    bendaharaPaidCount,
   ] = await Promise.all([
     prisma.house.count(),
     prisma.resident.count({ where: { residencyStatus: "aktif" } }),
@@ -176,28 +178,30 @@ export default async function DashboardPage() {
         })
       : Promise.resolve(0),
     isBendahara
-      ? prisma.duesPayment.findMany({
+      ? prisma.duesPayment.aggregate({
           where: { verificationStatus: "pending" },
-          orderBy: { createdAt: "desc" },
-          take: 10,
-          select: {
-            id: true,
-            amountPaid: true,
-            paymentMethod: true,
-            proofImageUrl: true,
-            notes: true,
-            createdAt: true,
-            submittedBy: { select: { fullName: true } },
-            invoice: {
-              select: {
-                periodMonth: true,
-                periodYear: true,
-                house: { select: { fullAddress: true } },
-              },
-            },
+          _count: { id: true },
+          _sum: { amountPaid: true },
+        })
+      : Promise.resolve({ _count: { id: 0 }, _sum: { amountPaid: 0 } }),
+    isBendahara
+      ? prisma.duesInvoice.count({
+          where: {
+            periodYear: currentYear,
+            periodMonth: currentMonth,
+            status: "belum_bayar",
           },
         })
-      : Promise.resolve([]),
+      : Promise.resolve(0),
+    isBendahara
+      ? prisma.duesInvoice.count({
+          where: {
+            periodYear: currentYear,
+            periodMonth: currentMonth,
+            status: "lunas",
+          },
+        })
+      : Promise.resolve(0),
   ]);
 
   const todayIdx = now.getDate() - 1;
@@ -233,9 +237,10 @@ export default async function DashboardPage() {
       mascotMessage = `${greeting}, ${user.fullName}! Semua antrean aktivasi akun & surat RT 27 / RW 06 sudah beres.`;
     }
   } else if (isBendahara) {
-    if (pendingPaymentsListRaw.length > 0) {
+    const pvCount = bendaharaPendingAgg._count.id;
+    if (pvCount > 0) {
       mascotMood = "alert";
-      mascotMessage = `${greeting}, ${user.fullName}! Ada ${pendingPaymentsListRaw.length} bukti pembayaran warga yang menunggu verifikasi Anda hari ini.`;
+      mascotMessage = `${greeting}, ${user.fullName}! Ada ${pvCount} bukti pembayaran warga yang menunggu verifikasi Anda hari ini.`;
     } else {
       mascotMood = "happy";
       mascotMessage = `${greeting}, ${user.fullName}! Semua bukti pembayaran iuran warga sudah terverifikasi rapi.`;
@@ -424,22 +429,13 @@ export default async function DashboardPage() {
         />
       )}
 
-      {/* Dashboard Notifikasi & Validasi Cepat Khusus Bendahara RT 27 */}
+      {/* Rekap Ringkas Khusus Bendahara RT 27 */}
       {isBendahara && (
         <BendaharaNotificationDashboard
-          initialPendingPayments={pendingPaymentsListRaw.map((p) => ({
-            id: p.id,
-            houseAddress: p.invoice.house.fullAddress,
-            submittedByName: p.submittedBy.fullName,
-            amountPaid: p.amountPaid,
-            paymentMethod: p.paymentMethod,
-            periodMonth: p.invoice.periodMonth,
-            periodYear: p.invoice.periodYear,
-            proofImageUrl: p.proofImageUrl,
-            notes: p.notes,
-            createdAt: p.createdAt.toISOString(),
-          }))}
-          unpaidInvoicesCount={pendingInvoicesCount}
+          pendingVerifyCount={bendaharaPendingAgg._count.id}
+          pendingVerifyAmount={bendaharaPendingAgg._sum.amountPaid ?? 0}
+          unpaidCount={bendaharaUnpaidCount}
+          paidCount={bendaharaPaidCount}
           periodeLabel={periodeLabel}
         />
       )}
